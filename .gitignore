@@ -1,0 +1,14 @@
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+.DS_Store
+captures/
+.externalNativeBuild/
+.cxx/
+dist/
+node_modules/
+tools/webtest/node_modules/
+*.keystore
+!debug.keystore
