@@ -119,6 +119,10 @@ body.clean #showUi { display: grid; }
 
 /* ---------- iPhone portrait ---------- */
 @media (orientation: portrait) and (max-width: 700px) {
+  /* narrow portrait: the connection pill shrinks (ellipsis) so the buttons never leave the screen */
+  #connPill { min-width: 0; flex: 0 1 auto; overflow: hidden; }
+  #connText { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tb-btns { flex-shrink: 0; }
   #stage { bottom: auto; height: 56.25vw; top: calc(56px + var(--safe-t)); }
   #topbar { background: #000; }
   #topbar .opt { display: none; }

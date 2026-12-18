@@ -19,6 +19,8 @@ class BleLog(private val capacity: Int = 4000) {
     fun e(msg: String) = add("E", msg)
 
     @Synchronized private fun add(level: String, msg: String) {
+        // Mirror to logcat (tag LumaiaBle) so `adb logcat` shows gimbal traffic as well.
+        runCatching { when (level) { "E" -> android.util.Log.e("LumaiaBle", msg); "W" -> android.util.Log.w("LumaiaBle", msg); else -> android.util.Log.i("LumaiaBle", msg) } }
         lines.addLast("${fmt.format(Date())} $level $msg")
         while (lines.size > capacity) lines.removeFirst()
         _revision.value = _revision.value + 1

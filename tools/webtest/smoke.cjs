@@ -47,6 +47,27 @@ function check(cond, msg) { if (!cond) errors.push('assert: ' + msg); }
   check(await q.evaluate(() => document.body.classList.contains('dash')), 'iPad uses dashboard layout');
   await shot(q, 'ipad-control');
 
+  // --- Layout: essential controls must stay inside the viewport on small and large phones ---
+  for (const [name, dev] of [['iPhone SE landscape', devices['iPhone SE landscape']], ['iPhone 15 Pro Max landscape', devices['iPhone 15 Pro Max landscape']], ['iPhone 13 portrait', devices['iPhone 13']]]) {
+    const c = await browser.newContext({ ...dev });
+    await c.addInitScript(t => localStorage.setItem('lumaia.token', t), token);
+    const pg = await c.newPage(); watch(pg, name);
+    await pg.goto(base + '/control'); await pg.waitForTimeout(1200);
+    const off = await pg.evaluate(() => {
+      const W = innerWidth, H = innerHeight, bad = [];
+      for (const id of ['recBtn', 'estopBtn', 'joyZone', 'btnSettings']) {
+        const e = document.getElementById(id); if (!e) { bad.push(id + ' missing'); continue; }
+        const b = e.getBoundingClientRect();
+        if (getComputedStyle(e).display === 'none' || b.width === 0) { bad.push(id + ' hidden'); continue; }
+        if (b.left < -0.5 || b.top < -0.5 || b.right > W + 0.5 || b.bottom > H + 0.5) bad.push(id + ' off-screen');
+      }
+      return bad;
+    });
+    check(off.length === 0, name + ': ' + off.join(', '));
+    await shot(pg, 'layout-' + name.replace(/\s+/g, '-'));
+    await c.close();
+  }
+
   // --- Laptop: monitor, network test, clock ---------------------------------------------
   const lap = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   await lap.addInitScript(t => localStorage.setItem('lumaia.token', t), token);
