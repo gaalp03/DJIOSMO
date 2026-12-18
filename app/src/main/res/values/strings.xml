@@ -69,8 +69,8 @@
 
     <!-- gimbal -->
     <string name="gimbal_title">Gimbal (DJI Osmo Mobile SE)</string>
-    <string name="gimbal_warning">Kísérleti, nem hivatalos Bluetooth protokoll (alkersan/om-research). Az Osmo Mobile SE-n nincs ellenőrizve. Előtte zárd be a DJI Mimo alkalmazást. A motorvezérlés csak élesítve (ARM) működik, és csak akkor élesíthető, ha a gimbal már érvényes CRC-jű kereteket küldött. Előtte futtasd le a diagnosztikai APK tesztjét.</string>
-    <string name="gimbal_scan">Keresés</string>
+    <string name="gimbal_warning">Kísérleti, nem hivatalos Bluetooth protokoll (alkersan/om-research). Osmo Mobile SE-n a diagnosztikában a sebességparancs működött; a többi mód (középre, presetek, szögek) nincs ellenőrizve. Előtte zárd be a DJI Mimo-t és a Diag appot. A motorvezérlés csak élesítve (ARM) működik, és csak akkor élesíthető, ha a gimbal már érvényes CRC-jű kereteket küldött. Előtte futtasd le a diagnosztikai APK tesztjét.</string>
+    <string name="gimbal_scan">Keresés és csatlakozás</string>
     <string name="gimbal_scanning">Keresés…</string>
     <string name="gimbal_connect">Csatlakozás</string>
     <string name="gimbal_disconnect">Bontás</string>
@@ -90,7 +90,15 @@
     <string name="gimbal_fault">Hiba: %1$s</string>
     <string name="gimbal_need_perm">Bluetooth engedély szükséges.</string>
     <string name="gimbal_bt_off">A Bluetooth ki van kapcsolva.</string>
-    <string name="gimbal_none_found">Nincs találat. Kapcsold be a gimbalt, zárd be a DJI Mimo-t, és próbáld újra.</string>
+    <string name="gimbal_none_found">Nincs találat. Kapcsold be a gimbalt, zárd be a DJI Mimo-t és a Diag appot (amíg más app kapcsolódik hozzá, nem látszik), és próbáld újra.</string>
+    <string name="gimbal_bt_unavailable">A Bluetooth nem elérhető: kapcsold be, és adj Bluetooth engedélyt az appnak.</string>
+    <string name="gimbal_protocol_not_found">Ez az eszköz nem Osmo gimbal (nincs Osmo protokoll).</string>
+    <string name="gimbal_link_connected">kapcsolódva</string>
+    <string name="gimbal_link_connecting">kapcsolódás…</string>
+    <string name="gimbal_link_scanning">keresés…</string>
+    <string name="gimbal_link_disconnected">nincs kapcsolat</string>
+    <string name="gimbal_link_fault">hiba</string>
+    <string name="gimbal_link_unavailable">nem elérhető</string>
     <string name="gimbal_likely">valószínűleg Osmo</string>
 
     <!-- settings -->

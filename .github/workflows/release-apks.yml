@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (e.g. v1.1.1-hwtest.3)"
+        description: "Release tag (e.g. v1.1.2-hwtest.4)"
         required: true
-        default: "v1.1.1-hwtest.3"
+        default: "v1.1.2-hwtest.4"
 
 permissions:
   contents: write

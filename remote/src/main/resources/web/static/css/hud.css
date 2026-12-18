@@ -62,7 +62,7 @@ body.ctl .speed-cycle, body.ctl #speedSeg button { border-radius: 8px; }
 body.ctl #estopBtn { border-radius: 10px; box-shadow: none; letter-spacing: .1em; }
 body.ctl #vu, body.ctl #histo { border-radius: 8px; background: var(--glass); }
 body.ctl #gimbalChip { border-radius: 10px; background: var(--glass); font-weight: 500; }
-body.ctl #armBtn { border-radius: 7px; }
+body.ctl #armBtn, body.ctl #connBtn { border-radius: 7px; }
 
 /* joystick: thin matte ring, square-ish crosshair */
 body.ctl .joy-base { background: rgba(7, 7, 8, .35); border-color: rgba(255, 255, 255, .2); }

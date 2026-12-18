@@ -91,6 +91,7 @@ A fő app gimbal-vezérlése, a Safari-vezérlés, az OBS és a stream valódi h
 
 | Funkció | Állapot | Megjegyzés |
 |---|---|---|
+| Gimbal keresés és automatikus csatlakozás (megjegyzett vagy FFF0-t hirdető eszköz), a webes vezérlőről is | ✅ / 🟡 | választó logika unit tesztelve a valódi szkenadatokkal; a fő appban hardveren még nem futott |
 | Bluetooth diagnosztikai APK (keresés, GATT, értékelés, napló export) | 🟢 | OM SE-n futott 2026-12-18: FFF0/FFF4/FFF5 megvan, 4093 keret, 0 CRC-hiba, gimbal akku kiolvasva (92 %) |
 | Csak-olvasó kapu: élesítésig egyetlen parancskeret sem megy a gimbalnak; ARM csak érvényes CRC-jű keretek után | ✅ / 🟢 | unit tesztelve (`WriteGateTest`); valódi gimbalon élesítés előtt 0 mozgáskeret ment ki, a 4 stop-kérést a kapu visszatartotta |
 | Dokumentált motorparancsok tesztje a diagnosztikában | 🟢 / 🧪 | sebességparancs (set 0x04, id 0x0C) mozgatta a gimbalt; nem hivatalos protokoll |

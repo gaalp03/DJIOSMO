@@ -82,7 +82,7 @@
 
 /* gimbal status chip */
 #gimbalChip { position: absolute; z-index: 15; left: calc(20px + var(--safe-l)); bottom: calc(226px + var(--safe-b)); display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 12px; background: var(--glass); border: 1px solid var(--line); font-size: 12px; }
-#armBtn { height: 28px; padding: 0 10px; border-radius: 8px; background: var(--panel-3); font-size: 12px; font-weight: 600; }
+#armBtn, #connBtn { height: 28px; padding: 0 10px; border-radius: 8px; background: var(--panel-3); font-size: 12px; font-weight: 600; }
 #armBtn.on { background: rgba(255, 204, 0, .18); color: var(--warn); }
 
 /* settings sheet */
@@ -202,3 +202,12 @@ body.clean #showUi { display: grid; }
 #leftCol { grid-column: 1; grid-row: 2; align-items: stretch; justify-content: flex-end; }
 #rightCol { grid-column: 3; grid-row: 2; align-items: center; justify-content: center; }
 .col-title { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+#connBtn { background: rgba(10, 132, 255, .2); color: var(--accent, #4da3ff); }
+#gimbalChip { max-width: calc(100vw - 40px - var(--safe-l) - var(--safe-r)); }
+@media (orientation: landscape) { #gimbalChip { max-width: min(560px, calc(100vw - 200px - var(--safe-l) - var(--safe-r))); } }
+/* portrait phones: the zoom rail sits beside the chip on the right */
+@media (orientation: portrait) and (max-width: 700px) { #gimbalChip { max-width: calc(100vw - 170px - var(--safe-l) - var(--safe-r)); } }
+body.dash #gimbalChip { max-width: none; }
+#gText { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#armBtn, #connBtn { flex-shrink: 0; }
+body.dash #gText { white-space: normal; }

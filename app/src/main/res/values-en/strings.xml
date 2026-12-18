@@ -62,8 +62,8 @@
     <string name="obs_hint">OBS: Sources → + → Browser → paste the URL, 1920×1080. Details: docs/OBS_UTMUTATO.md</string>
 
     <string name="gimbal_title">Gimbal (DJI Osmo Mobile SE)</string>
-    <string name="gimbal_warning">Experimental, unofficial Bluetooth protocol (alkersan/om-research). Not verified on the Osmo Mobile SE. Close DJI Mimo first. Motor control only works when ARMED, and arming is possible only after the gimbal has sent frames with a valid CRC. Run the diagnostic APK test first.</string>
-    <string name="gimbal_scan">Scan</string>
+    <string name="gimbal_warning">Experimental, unofficial Bluetooth protocol (alkersan/om-research). On the Osmo Mobile SE the speed command worked in the diagnostic app; the other modes (recenter, presets, angles) are not verified. Close DJI Mimo and the Diag app first. Motor control only works when ARMED, and arming is possible only after the gimbal has sent frames with a valid CRC. Run the diagnostic APK test first.</string>
+    <string name="gimbal_scan">Find and connect</string>
     <string name="gimbal_scanning">Scanning…</string>
     <string name="gimbal_connect">Connect</string>
     <string name="gimbal_disconnect">Disconnect</string>
@@ -83,7 +83,15 @@
     <string name="gimbal_fault">Fault: %1$s</string>
     <string name="gimbal_need_perm">Bluetooth permission required.</string>
     <string name="gimbal_bt_off">Bluetooth is off.</string>
-    <string name="gimbal_none_found">Nothing found. Power on the gimbal, close DJI Mimo and try again.</string>
+    <string name="gimbal_none_found">Nothing found. Power on the gimbal, close DJI Mimo and the Diag app (it is invisible while another app is connected) and try again.</string>
+    <string name="gimbal_bt_unavailable">Bluetooth unavailable: turn it on and grant the app Bluetooth permission.</string>
+    <string name="gimbal_protocol_not_found">This device is not an Osmo gimbal (no Osmo protocol).</string>
+    <string name="gimbal_link_connected">connected</string>
+    <string name="gimbal_link_connecting">connecting…</string>
+    <string name="gimbal_link_scanning">searching…</string>
+    <string name="gimbal_link_disconnected">not connected</string>
+    <string name="gimbal_link_fault">fault</string>
+    <string name="gimbal_link_unavailable">unavailable</string>
     <string name="gimbal_likely">likely Osmo</string>
 
     <string name="set_title">Settings</string>

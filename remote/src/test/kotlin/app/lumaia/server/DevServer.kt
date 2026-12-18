@@ -2,14 +2,18 @@ package app.lumaia.server
 
 import app.lumaia.core.api.InMemoryKeyValueStore
 import app.lumaia.core.api.KeyValueStore
+import app.lumaia.core.model.GimbalState
+import app.lumaia.core.model.SystemState
 import java.io.File
 import java.net.URL
 import java.net.URLClassLoader
 import java.security.SecureRandom
+import kotlin.concurrent.thread
 
 /**
  * UI development server: real web server + pairing, with a recording stand-in backend
- * (no camera, no video, no gimbal). Used for browser tests of the web UI only.
+ * (no camera, no video). The gimbal is a stand-in that starts disconnected; `gimbal.connect` shows a
+ * short search that finds nothing. Used for browser tests of the web UI only.
  *
  * The optional OBS module is loaded by reflection when it is on the classpath, the same way the
  * Android app can leave it out without touching this module.
@@ -19,6 +23,21 @@ fun main(args: Array<String>) {
     val store = InMemoryKeyValueStore()
     val modules = listOfNotNull(loadOptionalModule("app.lumaia.obs.ObsModule", store))
     val backend = TestBackend()
+    val idle = GimbalState(driverId = "osmo_ble_experimental", driverName = "DJI Osmo Mobile – BLE (experimental)",
+        experimental = true, link = "disconnected")
+    backend.state.value = SystemState(gimbal = idle)
+    thread(isDaemon = true, name = "dev-gimbal") {
+        var seen = 0
+        while (true) {
+            Thread.sleep(200)
+            val n = backend.commands.count { it.first == "gimbal.connect" }
+            if (n == seen) continue
+            seen = n
+            backend.state.value = backend.state.value.copy(gimbal = idle.copy(link = "scanning"))
+            Thread.sleep(1500)
+            backend.state.value = backend.state.value.copy(gimbal = idle.copy(message = "not_found"))
+        }
+    }
     val server = LumaiaServer(ServerConfig(port = port, portFallbacks = 0), backend, AuthManager(store),
         modules = modules, assets = StaticAssets(loader = sourceFirstLoader(), cache = false))
     server.start()

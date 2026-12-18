@@ -164,9 +164,17 @@ function renderGimbal() {
   const g = S.gimbal;
   const avail = g.driverId !== 'none' && g.link !== 'unavailable';
   $('gDot').className = 'dot ' + (g.link === 'connected' ? (g.armed ? 'ok' : 'warn') : g.link === 'fault' || g.fault ? 'bad' : '');
-  let txt = avail ? (g.driverName || 'Gimbal') + ' · ' + t('gimbal.link.' + g.link) : t('gimbal.none');
+  // short on purpose (phones): the full driver name and the experimental badge are in Settings → Gimbal
+  let txt = avail ? (g.deviceName || t('gimbal.short')) + ' · ' + t('gimbal.link.' + g.link) : t('gimbal.none');
   if (g.fault) txt += ' · ' + t('gimbal.fault.' + g.fault);
+  if (g.message) txt += ' · ' + t('gimbal.msg.' + g.message);
   $('gText').textContent = txt;
+  $('gText').title = txt;
+  // the phone sits on the gimbal: the controller can start the search-and-connect (listen-only until armed)
+  const conn = $('connBtn');
+  conn.classList.toggle('hidden', !avail || !isController || !['disconnected', 'fault', 'scanning'].includes(g.link));
+  conn.disabled = g.link === 'scanning';
+  conn.textContent = g.link === 'scanning' ? t('gimbal.link.scanning') + '…' : t('gimbal.connect');
   const arm = $('armBtn');
   arm.classList.toggle('hidden', !avail || g.link !== 'connected');
   arm.classList.toggle('on', g.armed);
@@ -193,6 +201,8 @@ function updateJoystickEnabled() {
   $('speedSeg').querySelectorAll('button').forEach(b => b.disabled = !isController);
   $('speedCycle').disabled = !isController;
 }
+
+$('connBtn').addEventListener('click', () => run('gimbal.connect'));
 
 $('armBtn').addEventListener('click', async () => {
   const g = S.gimbal;
@@ -567,7 +577,7 @@ function tabGimbal(body) {
     const G = S.gimbal;
     info.textContent = [t('gimbal.link.' + G.link), G.deviceName, G.battery != null ? t('status.battery') + ' ' + G.battery + '%' : null,
       t('gimbal.position') + ': ' + G.yaw.toFixed(1) + '° / ' + G.pitch.toFixed(1) + '° (' + t(G.positionSource === 'feedback' ? 'gimbal.feedback' : 'gimbal.estimated') + ')',
-      G.fault ? t('gimbal.fault.' + G.fault) : null, G.message].filter(Boolean).join(' · ');
+      G.fault ? t('gimbal.fault.' + G.fault) : null, G.message ? t('gimbal.msg.' + G.message) : null].filter(Boolean).join(' · ');
   });
   const btnRow = el('div', { class: 'row', style: { justifyContent: 'flex-start', flexWrap: 'wrap', gap: '8px', padding: '12px 0' } },
     el('button', { class: 'btn', onclick: () => run('gimbal.recenter') }, icon('home', 'sm'), t('gimbal.recenter')),

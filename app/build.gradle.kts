@@ -13,8 +13,8 @@ android {
         applicationId = "app.lumaia.remote"
         minSdk = 29
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.1.1"
+        versionCode = 4
+        versionName = "1.1.2"
         // The Galaxy S21 FE is arm64. Pass -Plumaia.allAbis=true for a universal APK (emulators, 32-bit phones).
         if (providers.gradleProperty("lumaia.allAbis").orNull != "true") ndk { abiFilters += listOf("arm64-v8a") }
     }

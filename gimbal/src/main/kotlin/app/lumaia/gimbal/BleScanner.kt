@@ -21,9 +21,13 @@ data class ScanHit(
     val connectable: Boolean,
     val lastSeenMs: Long,
 ) {
+    /** The advertisement carries the Osmo protocol service UUID (FFF0). */
+    val advertisesOsmoService: Boolean
+        get() = serviceUuids.any { it.equals(OsmoMobileProtocol.SERVICE_UUID, true) }
+
     /** Heuristic only: name looks like a DJI Osmo Mobile or the protocol service is advertised. */
     val likelyOsmo: Boolean
-        get() = serviceUuids.any { it.equals(OsmoMobileProtocol.SERVICE_UUID, true) } ||
+        get() = advertisesOsmoService ||
             (name ?: "").let { n -> n.startsWith("OM", true) || n.contains("osmo", true) || n.contains("dji", true) }
 }
 

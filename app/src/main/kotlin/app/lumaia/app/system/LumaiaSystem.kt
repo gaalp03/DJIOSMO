@@ -45,6 +45,8 @@ import app.lumaia.core.protocol.Wire
 import app.lumaia.core.tracking.CompositionController
 import app.lumaia.core.util.Clock
 import app.lumaia.gimbal.BleLog
+import app.lumaia.gimbal.BlePermissions
+import app.lumaia.gimbal.GimbalAutoPick
 import app.lumaia.gimbal.BleScanner
 import app.lumaia.gimbal.OsmoMobileBleDriver
 import app.lumaia.gimbal.OsmoTuning
@@ -63,6 +65,7 @@ import kotlin.math.atan
 import kotlin.math.tan
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.BufferOverflow
@@ -72,6 +75,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -396,9 +400,10 @@ class LumaiaSystem(private val ctx: Context) : RemoteBackend {
             stream = StreamState(available = webrtc != null, defaultProfile = defaultProfile.wire, maxBitrateKbps = userMaxKbps,
                 maxSessions = webrtc?.maxSessions ?: 0, sessions = webrtc?.stats?.value ?: emptyList(), error = streamError),
             gimbal = GimbalState(driverId = osmo.id, driverName = osmo.displayName, experimental = osmo.experimental,
-                link = osmo.link.value.name.lowercase(), deviceName = osmo.deviceName, armed = snap.armed, mode = snap.mode.wire,
+                link = if (osmo.link.value == GimbalLink.DISCONNECTED && scanner.scanning.value) "scanning" else osmo.link.value.name.lowercase(),
+                deviceName = osmo.deviceName, armed = snap.armed, mode = snap.mode.wire,
                 estop = snap.estop, yaw = snap.yaw, pitch = snap.pitch, roll = snap.roll, positionSource = snap.positionSource,
-                battery = osmo.battery.value?.level, charging = osmo.battery.value?.charging, fault = snap.fault, message = osmo.message.value,
+                battery = osmo.battery.value?.level, charging = osmo.battery.value?.charging, fault = snap.fault, message = osmo.message.value ?: gimbalNotice,
                 caps = osmo.caps, presets = presets.all(), sequences = presets.sequences(), config = motion.config),
             tracking = TrackingState(available = trackingAvailable, enabled = tracking.enabled, target = tracking.target.wire,
                 actuation = trackingActuation, composition = tracking.composer.composition.wire, sensitivity = tracking.composer.sensitivity,
@@ -519,6 +524,7 @@ class LumaiaSystem(private val ctx: Context) : RemoteBackend {
         "gimbal.estop" -> { motion.emergencyStop(); motion.clearTrackingDemand(); ok }
         "gimbal.rearm" -> { motion.rearm(); ok }
         "gimbal.arm" -> armGimbal()
+        "gimbal.connect" -> if (findAndConnectGimbal()) ok else CommandResult.fail(Errors.GIMBAL_UNAVAILABLE)
         "gimbal.disarm" -> { motion.disarm(); osmo.motionAllowed = false; ok }
         "gimbal.recenter" -> gimbalMove { motion.recenter() }
         "gimbal.home" -> { motion.setHome(); ok }
@@ -670,8 +676,37 @@ class LumaiaSystem(private val ctx: Context) : RemoteBackend {
         savePref("gimbal.tuning", "${t.speedUnitsPerDps};${t.maxProtocolSpeed};${t.attitudeVerified}")
     }
 
-    fun connectGimbal(address: String) { savePref("gimbal.address", address); motion.disarm(); osmo.connect(address) }
-    fun disconnectGimbal() { motion.disarm(); osmo.disconnect(); savePref("gimbal.address", null) }
+    fun connectGimbal(address: String) { stopGimbalSearch(); connectGimbalNow(address) }
+    private fun connectGimbalNow(address: String) { gimbalNotice = null; savePref("gimbal.address", address); motion.disarm(); osmo.connect(address) }
+    fun disconnectGimbal() { stopGimbalSearch(); gimbalNotice = null; motion.disarm(); osmo.disconnect(); savePref("gimbal.address", null) }
+
+    private var gimbalSearch: Job? = null
+    /** Why the last automatic search ended without a link: not_found | bluetooth_unavailable. */
+    @Volatile private var gimbalNotice: String? = null
+
+    /**
+     * Scans and connects without a device list: the remembered gimbal, or the one advertising the Osmo
+     * protocol service ([GimbalAutoPick]). Connecting only listens; motion still needs an explicit arm.
+     */
+    fun findAndConnectGimbal(): Boolean {
+        val l = osmo.link.value
+        if (l == GimbalLink.CONNECTED || l == GimbalLink.CONNECTING) return true
+        stopGimbalSearch()
+        gimbalNotice = null
+        if (!BlePermissions.granted(ctx) || !BlePermissions.adapterEnabled(ctx) || !scanner.start()) {
+            gimbalNotice = "bluetooth_unavailable"; return false
+        }
+        val remembered = prefs.getString("gimbal.address")
+        gimbalSearch = scope.launch {
+            val addr = withTimeoutOrNull(16_000) { scanner.hits.mapNotNull { GimbalAutoPick.pick(it, remembered) }.first() }
+            scanner.stop()
+            if (addr != null) connectGimbalNow(addr)
+            else if (osmo.link.value == GimbalLink.DISCONNECTED) gimbalNotice = "not_found"
+        }
+        return true
+    }
+
+    private fun stopGimbalSearch() { gimbalSearch?.cancel(); gimbalSearch = null }
 
     fun setThermalAutoPref(on: Boolean) { thermalAuto = on; prefs.putBool("thermal.auto", on) }
 

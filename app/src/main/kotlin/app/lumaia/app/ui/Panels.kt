@@ -95,6 +95,25 @@ fun PairManagement(system: LumaiaSystem, st: SystemState, sessions: SessionSnaps
 // ------------------------------------------------------------------ gimbal
 
 @Composable
+private fun gimbalLinkText(link: String) = when (link) {
+    "connected" -> stringResource(R.string.gimbal_link_connected)
+    "connecting" -> stringResource(R.string.gimbal_link_connecting)
+    "scanning" -> stringResource(R.string.gimbal_link_scanning)
+    "disconnected" -> stringResource(R.string.gimbal_link_disconnected)
+    "fault" -> stringResource(R.string.gimbal_link_fault)
+    "unavailable" -> stringResource(R.string.gimbal_link_unavailable)
+    else -> link
+}
+
+@Composable
+private fun gimbalMessageText(code: String) = when (code) {
+    "not_found" -> stringResource(R.string.gimbal_none_found)
+    "bluetooth_unavailable" -> stringResource(R.string.gimbal_bt_unavailable)
+    "protocol_not_found" -> stringResource(R.string.gimbal_protocol_not_found)
+    else -> code
+}
+
+@Composable
 fun GimbalPanel(system: LumaiaSystem, st: SystemState) {
     val ctx = LocalContext.current
     val hits by system.scanner.hits.collectAsState()
@@ -113,18 +132,18 @@ fun GimbalPanel(system: LumaiaSystem, st: SystemState) {
         else if (!BlePermissions.adapterEnabled(ctx)) Note(stringResource(R.string.gimbal_bt_off), Lumaia.Bad)
 
         val linkColor = when (g.link) { "connected" -> Lumaia.Ok; "fault" -> Lumaia.Bad; "connecting", "scanning" -> Lumaia.Warn; else -> Lumaia.Muted }
-        StatusLine(linkColor, stringResource(R.string.gimbal_link, g.link) + (g.deviceName?.let { " · $it" } ?: ""))
+        StatusLine(linkColor, stringResource(R.string.gimbal_link, gimbalLinkText(g.link)) + (g.deviceName?.let { " · $it" } ?: ""))
         report?.let { KeyValue(stringResource(R.string.gimbal_verdict, ""), it.verdict.name) }
         g.battery?.let { KeyValue("", stringResource(R.string.gimbal_battery, it)) }
         g.fault?.let { Note(stringResource(R.string.gimbal_fault, it), Lumaia.Bad) }
-        g.message?.let { Note(it) }
+        g.message?.let { Note(gimbalMessageText(it), if (it == "not_found") Lumaia.Warn else Lumaia.Bad) }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (g.link == "connected" || g.link == "connecting" || g.link == "fault") GhostButton(stringResource(R.string.gimbal_disconnect), { system.disconnectGimbal() })
-            PrimaryButton(if (scanning) stringResource(R.string.gimbal_scanning) else stringResource(R.string.gimbal_scan), { system.scanner.start() }, enabled = permOk && !scanning)
+            PrimaryButton(if (scanning) stringResource(R.string.gimbal_scanning) else stringResource(R.string.gimbal_scan), { system.findAndConnectGimbal() }, enabled = permOk && !scanning)
         }
         if (g.link != "connected") {
-            if (!scanning && hits.isEmpty()) Note(stringResource(R.string.gimbal_none_found))
+            if (!scanning && hits.isEmpty() && g.message == null) Note(stringResource(R.string.gimbal_none_found))
             hits.take(12).forEach { h ->
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Text("${h.name ?: "?"} · ${h.address} · ${h.rssi} dBm" + if (h.likelyOsmo) " · " + stringResource(R.string.gimbal_likely) else "",
