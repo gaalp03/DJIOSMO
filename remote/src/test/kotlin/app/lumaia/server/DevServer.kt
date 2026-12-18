@@ -1,17 +1,45 @@
 package app.lumaia.server
 
 import app.lumaia.core.api.InMemoryKeyValueStore
+import app.lumaia.core.api.KeyValueStore
+import java.io.File
+import java.net.URL
+import java.net.URLClassLoader
+import java.security.SecureRandom
 
 /**
  * UI development server: real web server + pairing, with a recording stand-in backend
- * (no camera, no video). Used for browser tests of the web UI only.
+ * (no camera, no video, no gimbal). Used for browser tests of the web UI only.
+ *
+ * The optional OBS module is loaded by reflection when it is on the classpath, the same way the
+ * Android app can leave it out without touching this module.
  */
 fun main(args: Array<String>) {
     val port = args.firstOrNull()?.toIntOrNull() ?: 8099
+    val store = InMemoryKeyValueStore()
+    val modules = listOfNotNull(loadOptionalModule("app.lumaia.obs.ObsModule", store))
     val backend = TestBackend()
-    val server = LumaiaServer(ServerConfig(port = port, portFallbacks = 0), backend, AuthManager(InMemoryKeyValueStore()),
-        assets = StaticAssets(cache = false))
+    val server = LumaiaServer(ServerConfig(port = port, portFallbacks = 0), backend, AuthManager(store),
+        modules = modules, assets = StaticAssets(loader = sourceFirstLoader(), cache = false))
     server.start()
-    println("DEV SERVER http://127.0.0.1:$port  PIN=${server.auth.pin}  QR-secret=${server.auth.controlSecret}")
+    val base = "http://127.0.0.1:$port"
+    println("DEV SERVER $base  PIN=${server.auth.pin}  QR-secret=${server.auth.controlSecret}")
+    server.moduleInfo(base).forEach { (id, info) -> println("MODULE $id ${info["url"] ?: ""}") }
     Thread.currentThread().join()
+}
+
+private fun loadOptionalModule(className: String, store: KeyValueStore): RemoteModule? = runCatching {
+    Class.forName(className).getConstructor(KeyValueStore::class.java, SecureRandom::class.java)
+        .newInstance(store, SecureRandom()) as RemoteModule
+}.getOrNull()
+
+/** Serves web files straight from the source folders (edit → reload), falling back to the classpath. */
+private fun sourceFirstLoader(): ClassLoader {
+    val dirs = listOf("src/main/resources", "../obs/src/main/resources").map(::File).filter { it.isDirectory }
+    val fallback = StaticAssets::class.java.classLoader
+    val src = URLClassLoader(dirs.map { it.toURI().toURL() }.toTypedArray(), null)
+    return object : ClassLoader(fallback) {
+        override fun getResource(name: String): URL? = src.findResource(name) ?: fallback.getResource(name)
+        override fun getResourceAsStream(name: String) = getResource(name)?.openStream()
+    }
 }

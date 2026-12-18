@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lumaia">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/static/img/icon-180.png">
+<link rel="icon" href="/static/img/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/css/app.css">
+<link rel="stylesheet" href="/static/css/control.css">
+<title>Lumaia Remote</title>
+</head>
+<body class="ctl">
+<div id="app">
+  <header id="topbar">
+    <div class="tb-group" id="connPill"><span class="dot" id="connDot"></span><span id="connText" data-i18n="conn.connecting">Kapcsolódás…</span></div>
+    <div class="tb-group" id="recPill"><span class="dot rec"></span><span class="num" id="recTime">00:00</span></div>
+    <div class="tb-group opt">
+      <span class="tb-item"><small data-i18n="tb.fps">FPS</small><b class="num" id="sFps">–</b></span>
+      <span class="tb-item"><small data-i18n="tb.lat">Késés</small><b class="num" id="sLat">–</b></span>
+      <span class="tb-item"><small data-i18n="tb.ctl">Vezérlés</small><b class="num" id="sRtt">–</b></span>
+      <span class="tb-item"><b class="num" id="sKbps">–</b><small data-i18n="tb.kbps">Mbit/s</small></span>
+      <span class="bars" id="sBars"><i></i><i></i><i></i><i></i></span>
+    </div>
+    <div class="spacer"></div>
+    <div class="tb-group">
+      <span class="tb-item" id="sBattWrap"><svg class="i sm"><use href="/static/img/icons.svg#battery"/></svg><b class="num" id="sBatt">–</b></span>
+      <span class="tb-item opt" id="sTempWrap"><svg class="i sm"><use href="/static/img/icons.svg#temp"/></svg><b class="num" id="sTemp">–</b></span>
+      <span class="tb-item opt"><svg class="i sm"><use href="/static/img/icons.svg#sd"/></svg><b class="num" id="sStore">–</b></span>
+    </div>
+    <div class="tb-btns">
+      <button class="icon-btn" id="btnAudio" data-i18n-title="audio.monitor"><svg class="i"><use href="/static/img/icons.svg#mute"/></svg></button>
+      <button class="icon-btn" id="btnSettings" data-i18n-title="disp.title"><svg class="i"><use href="/static/img/icons.svg#settings"/></svg></button>
+    </div>
+  </header>
+
+  <div id="leftCol">
+    <div class="col-title" data-i18n="gimbal.title">Gimbal</div>
+    <div id="leftSlot"></div>
+  </div>
+
+  <main id="stage">
+    <video id="video" playsinline autoplay muted></video>
+    <canvas id="overlay"></canvas>
+    <div id="tapLayer"></div>
+    <div id="nosignal"><div class="big" data-i18n="video.none">Nincs videojel</div><div class="muted" id="nosignalSub"></div></div>
+  </main>
+
+  <div id="rightCol"><div id="rightSlot"></div></div>
+
+  <div id="gimbalChip">
+    <span class="dot" id="gDot"></span><span id="gText">–</span>
+    <button id="armBtn" data-i18n="gimbal.arm">Élesítés</button>
+  </div>
+
+  <div id="joyZone">
+    <div class="joy-base"></div>
+    <div class="joy-knob"></div>
+    <div id="joyLabel" data-i18n="joy.label">Pásztázás / döntés</div>
+  </div>
+
+  <div id="rail">
+    <div class="rail-row">
+      <button class="icon-btn" id="btnLens" data-i18n-title="cam.lens"><svg class="i"><use href="/static/img/icons.svg#lens"/></svg></button>
+      <button class="icon-btn" id="btnAfLock" data-i18n-title="cam.afLock"><svg class="i"><use href="/static/img/icons.svg#focus"/></svg></button>
+    </div>
+    <div class="zoom" id="zoom">
+      <div class="zoom-fill" id="zoomFill"></div>
+      <div class="zoom-thumb" id="zoomThumb">1.0×</div>
+    </div>
+    <button id="recBtn" data-i18n-title="rec.start"></button>
+    <button class="icon-btn" id="btnPhoto" data-i18n-title="photo.taken"><svg class="i"><use href="/static/img/icons.svg#photo"/></svg></button>
+  </div>
+
+  <div id="vu"><div class="vu-ch"><i id="vuL"></i><b id="vuLp"></b></div><div class="vu-ch"><i id="vuR"></i><b id="vuRp"></b></div></div>
+  <canvas id="histo" class="hidden"></canvas>
+
+  <div id="dock">
+    <div class="presets" id="presets"></div>
+    <div class="dock-sep"></div>
+    <div class="seg" id="speedSeg">
+      <button data-speed="10" data-i18n="gimbal.slow">Lassú</button>
+      <button data-speed="30" data-i18n="gimbal.med">Közepes</button>
+      <button data-speed="60" data-i18n="gimbal.fast">Gyors</button>
+    </div>
+    <button class="speed-cycle" id="speedCycle" data-i18n-title="gimbal.maxSpeed">30°/s</button>
+    <button class="icon-btn" id="btnRecenter" data-i18n-title="gimbal.recenter"><svg class="i"><use href="/static/img/icons.svg#home"/></svg></button>
+    <button id="estopBtn"><svg class="i sm"><use href="/static/img/icons.svg#stop"/></svg><span id="estopText" data-i18n="estop">STOP</span></button>
+  </div>
+
+  <button class="icon-btn" id="showUi" data-i18n-title="disp.hide"><svg class="i"><use href="/static/img/icons.svg#eye"/></svg></button>
+
+  <aside id="sheet" aria-hidden="true">
+    <div class="sheet-head">
+      <h2 id="sheetTitle">Lumaia Remote</h2>
+      <button class="icon-btn" id="sheetClose" data-i18n-title="common.close"><svg class="i"><use href="/static/img/icons.svg#close"/></svg></button>
+    </div>
+    <nav class="tabs" id="tabs"></nav>
+    <div class="sheet-body" id="sheetBody"></div>
+  </aside>
+
+  <div id="offline"><div class="spinner"></div><div id="offlineText" data-i18n="conn.offline">Kapcsolat megszakadt – újrapróbálás</div></div>
+</div>
+<script type="module" src="/static/js/control.js"></script>
+</body>
+</html>

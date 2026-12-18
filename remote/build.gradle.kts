@@ -18,6 +18,8 @@ dependencies {
     implementation("io.ktor:ktor-server-websockets:3.1.3")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit:2.2.21")
+    // Only for the UI dev server (loaded by reflection); the production server never depends on OBS.
+    testRuntimeOnly(project(":obs"))
 }
 
 // Development server for UI work and browser tests: ./gradlew -Plumaia.jvmOnly=true :remote:devServer

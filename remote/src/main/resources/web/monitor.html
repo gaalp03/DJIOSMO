@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="/static/img/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/css/app.css">
+<link rel="stylesheet" href="/static/css/control.css">
+<title>Lumaia Monitor</title>
+</head>
+<body>
+<div id="app">
+  <main id="stage">
+    <video id="video" playsinline autoplay muted></video>
+    <canvas id="overlay"></canvas>
+    <div id="nosignal"><div class="big" data-i18n="video.none">Nincs videojel</div><div class="muted" id="nosignalSub"></div></div>
+  </main>
+  <header id="topbar">
+    <div class="tb-group"><span class="dot" id="connDot"></span><span data-i18n="mon.title">Monitor</span></div>
+    <div class="tb-group" id="recPill"><span class="dot rec"></span><span class="num" id="recTime">00:00</span></div>
+    <div class="tb-group">
+      <span class="tb-item"><small>FPS</small><b class="num" id="sFps">–</b></span>
+      <span class="tb-item"><small data-i18n="tb.lat">Késés</small><b class="num" id="sLat">–</b></span>
+      <span class="tb-item"><b class="num" id="sKbps">–</b><small>Mbit/s</small></span>
+      <span class="bars" id="sBars"><i></i><i></i><i></i><i></i></span>
+    </div>
+    <div class="spacer"></div>
+    <div class="tb-group"><span class="tb-item"><svg class="i sm"><use href="/static/img/icons.svg#battery"/></svg><b class="num" id="sBatt">–</b></span></div>
+    <div class="tb-btns">
+      <button class="icon-btn" id="btnGrid" data-i18n-title="disp.grid"><svg class="i"><use href="/static/img/icons.svg#grid"/></svg></button>
+      <button class="icon-btn" id="btnAudio" data-i18n-title="audio.monitor"><svg class="i"><use href="/static/img/icons.svg#mute"/></svg></button>
+      <button class="icon-btn" id="btnFs" data-i18n-title="disp.fullscreen"><svg class="i"><use href="/static/img/icons.svg#expand"/></svg></button>
+      <button class="icon-btn" id="btnHide" data-i18n-title="disp.hide"><svg class="i"><use href="/static/img/icons.svg#eyeoff"/></svg></button>
+    </div>
+  </header>
+  <button class="icon-btn" id="showUi"><svg class="i"><use href="/static/img/icons.svg#eye"/></svg></button>
+  <div id="offline"><div class="spinner"></div><div id="offlineText" data-i18n="conn.offline">Kapcsolat megszakadt</div></div>
+</div>
+<script type="module" src="/static/js/monitor.js"></script>
+</body>
+</html>

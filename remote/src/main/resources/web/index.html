@@ -1,1 +1,46 @@
-<!doctype html><title>Lumaia</title>
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lumaia">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/static/img/icon-180.png">
+<link rel="icon" href="/static/img/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/css/app.css">
+<title>Lumaia Remote</title>
+</head>
+<body class="scroll">
+<div class="landing">
+  <div class="brand"><div class="brand-mark"></div><h1>Lumaia Remote<small data-i18n="app.subtitle">Távvezérelt kamera</small></h1></div>
+
+  <section id="pairView" class="pin-wrap hidden">
+    <p class="muted" style="text-align:center" data-i18n="pair.enterPin">Írd be a Samsungon látható 6 jegyű PIN-kódot</p>
+    <div class="pin-display" id="pinDisplay"></div>
+    <div class="err-text" id="pairErr"></div>
+    <div class="keypad" id="keypad"></div>
+    <div style="margin-top:16px">
+      <label class="lbl" data-i18n="pair.name">Eszköz neve</label>
+      <input type="text" id="devName" maxlength="40" autocomplete="off" style="margin-top:6px">
+    </div>
+  </section>
+
+  <section id="busyView" class="hidden" style="text-align:center"><div class="spinner" style="margin:0 auto 12px"></div><div data-i18n="pair.pairing">Párosítás…</div></section>
+
+  <section id="pairedView" class="links hidden">
+    <p class="muted" style="text-align:center" data-i18n="pair.paired">Ez az eszköz már párosítva van.</p>
+    <a class="btn primary" href="/control" id="goControl" data-i18n="go.control">Vezérlő megnyitása</a>
+    <a class="btn" href="/monitor" data-i18n="go.monitor">Monitor (csak nézés)</a>
+    <a class="btn" href="/tools/network" data-i18n="go.network">Hálózati teszt</a>
+    <a class="btn" href="/tools/clock" data-i18n="go.clock">Késleltetésmérő óra</a>
+    <button class="btn ghost" id="forget" data-i18n="pair.forget">Párosítás törlése</button>
+  </section>
+
+  <div class="chips" style="margin-top:28px"><button class="chip" data-lang="hu">Magyar</button><button class="chip" data-lang="en">English</button></div>
+</div>
+<script type="module" src="/static/js/pair.js"></script>
+</body>
+</html>

@@ -451,6 +451,8 @@ class LumaiaServer(
         val reqId = msg["id"]
         val args = (msg["args"] as? JsonObject) ?: JsonObject(emptyMap())
         val result: CommandResult = when {
+            // OBS sources are receive-only: they may at most ask for a keyframe.
+            c.role == ClientRole.OBS && name != "stream.keyframe" -> CommandResult.fail(Errors.NOT_CONTROLLER)
             name.startsWith("auth.") || name.startsWith("session.") -> serverCommand(c, name, args)
             isController(c) || name in backend.viewerCommands -> runCatching { backend.executeCommand(name, args, c.identity) }
                 .getOrElse { CommandResult.fail(Errors.INTERNAL) }
