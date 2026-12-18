@@ -127,7 +127,8 @@ monitor/hálózati/óra oldal, OBS-vevő WebSocket, rossz OBS-kulcs → 403, tok
 | Elem | Állapot |
 |---|---|
 | Android Studio projekt, forráskód | ✅ |
-| Debug APK-k (`LumaiaRemote-debug.apk`, `LumaiaDiagnostics-debug.apk`) | ✅ lefordítva (arm64) |
+| Debug APK-k (`Lumaia-Remote-vX.Y.Z.apk`, `Lumaia-Diagnostics-vX.Y.Z.apk`) | ✅ lefordítva (arm64) |
+| Állandó aláíró kulcs (frissítés törlés nélkül) | ✅ build-konfig + kiadási tanúsítvány-ellenőrzés; a kulcs repón kívül (`signing/README.md`) |
 | Webes vezérlő, OBS-vevő | ✅ |
 | Windows egykattintásos build (`build.bat` / `build.ps1`) | ✅ szintaxis-ellenőrizve (PowerShell 7 parser); Windowson nem futott |
 | Magyar telepítési, OBS, hibaelhárítási útmutató, kompatibilitási jelentés, hálózati és 35 m-es teszteljárás | ✅ |

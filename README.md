@@ -31,7 +31,7 @@ Hardverteszt lépésről lépésre: [docs/HARDVER_TESZT.md](docs/HARDVER_TESZT.m
 
 1. **Build (Windows):** dupla katt a `build.bat`-ra → kész APK-k a `dist\` mappában.
    (Linux/macOS: `./gradlew assembleDebug`.) Részletek: [docs/TELEPITES.md](docs/TELEPITES.md)
-2. Telepítsd a telefonra a `LumaiaRemote-debug.apk`-t (és a gimbalhoz a `LumaiaDiagnostics-debug.apk`-t).
+2. Telepítsd a telefonra a `Lumaia-Remote-vX.Y.Z.apk`-t (és a gimbalhoz a `Lumaia-Diagnostics-vX.Y.Z.apk`-t). Új verzió a régire telepíthető, ha a buildnél ott volt az aláíró kulcs (`signing/README.md`).
 3. Indítsd el a Lumaia Remote-ot, add meg az engedélyeket, a párosító QR magától feljön (később: **QR** gomb a felső sávban).
 4. iPhone/iPad: olvasd be a QR-kódot a Kamera appal → a vezérlő megnyílik Safariban.
    Laptop: nyisd meg a kiírt címet, pl. `http://192.168.137.23:8080`, és írd be a PIN-t.

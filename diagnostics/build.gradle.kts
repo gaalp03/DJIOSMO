@@ -24,6 +24,11 @@ android {
     }
     buildFeatures { compose = true }
     buildTypes { release { isMinifyEnabled = false } }
+    // One stable key for every build, so a new version installs over the old one (signing/README.md).
+    signingConfigs.getByName("debug") {
+        val ks = rootProject.file("signing/lumaia.keystore")
+        if (ks.isFile) { storeFile = ks; storePassword = "android"; keyAlias = "androiddebugkey"; keyPassword = "android" }
+    }
 }
 kotlin { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }
 

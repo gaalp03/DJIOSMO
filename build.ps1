@@ -118,6 +118,10 @@ $tasks = @()
 if (-not $SkipTests) { $tasks += @(':core:test', ':remote:test', ':obs:test', ':streaming:testDebugUnitTest') }
 $tasks += @(':app:assembleDebug', ':diagnostics:assembleDebug')
 
+if (-not (Test-Path -LiteralPath 'signing\lumaia.keystore')) {
+    Warn 'Nincs signing\lumaia.keystore: az APK más kulccsal készül, ezért a telefonon lévő verzióra nem települ frissítésként (lásd signing\README.md).'
+}
+
 Step ("Gradle: " + ($tasks -join ' '))
 & .\gradlew.bat @props @tasks
 if ($LASTEXITCODE -ne 0) { Fail 'A Gradle build vagy egy teszt hibával állt le (lásd fent). A teszt-riportok: <modul>\build\reports\tests\' }
@@ -134,9 +138,15 @@ if ($node -and -not $SkipTests) {
 # ---------------------------------------------------------------- 4. dist\
 Step 'APK-k másolása a dist\ mappába'
 New-Item -ItemType Directory -Force -Path 'dist' | Out-Null
+# a fájlnév a verziót is tartalmazza, pl. Lumaia-Remote-v1.1.0.apk
+function Get-VersionName([string]$gradleFile) {
+    $m = Select-String -LiteralPath $gradleFile -Pattern '^\s*versionName\s*=\s*"([^"]+)"' | Select-Object -First 1
+    if (-not $m) { Fail "Nincs versionName: $gradleFile" }
+    return $m.Matches[0].Groups[1].Value
+}
 $apps = @(
-    @{ src = 'app\build\outputs\apk\debug\app-debug.apk'; dst = 'dist\LumaiaRemote-debug.apk' },
-    @{ src = 'diagnostics\build\outputs\apk\debug\diagnostics-debug.apk'; dst = 'dist\LumaiaDiagnostics-debug.apk' }
+    @{ src = 'app\build\outputs\apk\debug\app-debug.apk'; dst = "dist\Lumaia-Remote-v$(Get-VersionName 'app\build.gradle.kts').apk" },
+    @{ src = 'diagnostics\build\outputs\apk\debug\diagnostics-debug.apk'; dst = "dist\Lumaia-Diagnostics-v$(Get-VersionName 'diagnostics\build.gradle.kts').apk" }
 )
 foreach ($a in $apps) {
     if (-not (Test-Path -LiteralPath $a.src)) { Fail "Hiányzik: $($a.src)" }

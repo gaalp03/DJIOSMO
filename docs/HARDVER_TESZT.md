@@ -48,8 +48,8 @@ Release oldal: <https://github.com/gaalp03/DJIOSMO/releases/tag/v1.0.0-hwtest.1>
 
 > Ezek teszt (debug) buildek. A fájlnév mindig tartalmazza a verziót (pl. `Lumaia-Remote-v1.1.0.apk`).
 > Az új verziót egyszerűen telepítsd rá a régire, nem kell törölni: a beállítások és a párosítások megmaradnak.
-> Ha mégis „ütközik / nincs telepítve” hibát kapsz, az új APK más aláíró kulccsal készült: csak ilyenkor
-> töröld a régit (ekkor a párosítás is elvész).
+> Minden kiadás ugyanazzal a kulccsal van aláírva (`signing/README.md`). Ha mégis „ütközik / nincs telepítve”
+> hibát kapsz, az APK nem innen, hanem más kulccsal készült: csak ilyenkor töröld a régit (a párosítás is elvész).
 
 ---
 

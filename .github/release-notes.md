@@ -20,4 +20,4 @@ Részletes útmutató: [docs/HARDVER_TESZT.md](https://github.com/gaalp03/DJIOSM
 
 ### Technikai adatok
 - Debug-aláírású teszt buildek, arm64-v8a, Android 10+ (minSdk 29). Commit: `{{SHA}}`.
-- Az új verzió frissítésként települ a régire (nem kell törölni), ha ugyanazzal a kulccsal van aláírva. Ha mégis „ütközik / nincs telepítve” hibát kapsz, akkor más kulccsal készült: csak ilyenkor töröld a régit.
+- Minden kiadás ugyanazzal a kulccsal van aláírva (a kiadási folyamat ellenőrzi), ezért az új verzió frissítésként települ a régire: nem kell törölni, a beállítások és párosítások megmaradnak.

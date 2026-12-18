@@ -42,11 +42,31 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      - name: Signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.LUMAIA_KEYSTORE_B64 }}
+        run: |
+          # the stable key lives in a repository secret, never in the public repo (signing/README.md)
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::Missing LUMAIA_KEYSTORE_B64 secret: APKs signed with another key would not install as an update."
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_B64" | base64 -d > signing/lumaia.keystore
+
       - name: Unit tests and APKs
         run: >
           ./gradlew --no-daemon --console=plain
           :core:test :remote:test :obs:test :streaming:testDebugUnitTest
           :app:assembleDebug :diagnostics:assembleDebug
+
+      - name: Check signing certificate
+        run: |
+          want=$(tr -d '[:space:]' < signing/cert-sha256.txt)
+          for apk in app/build/outputs/apk/debug/app-debug.apk diagnostics/build/outputs/apk/debug/diagnostics-debug.apk; do
+            got=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+            [ "$got" = "$want" ] || { echo "::error::$apk is signed with $got, expected $want"; exit 1; }
+            echo "$apk: certificate OK"
+          done
 
       - name: Web unit tests
         run: node --test tools/webtest/unit.test.mjs
