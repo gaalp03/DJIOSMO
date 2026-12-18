@@ -62,7 +62,7 @@
     <string name="obs_hint">OBS: Sources → + → Browser → paste the URL, 1920×1080. Details: docs/OBS_UTMUTATO.md</string>
 
     <string name="gimbal_title">Gimbal (DJI Osmo Mobile SE)</string>
-    <string name="gimbal_warning">Experimental, unofficial Bluetooth protocol (alkersan/om-research). On the Osmo Mobile SE the speed command worked in the diagnostic app; the other modes (recenter, presets, angles) are not verified. Close DJI Mimo and the Diag app first. Motor control only works when ARMED, and arming is possible only after the gimbal has sent frames with a valid CRC. Run the diagnostic APK test first.</string>
+    <string name="gimbal_warning">Experimental, unofficial Bluetooth protocol (alkersan/om-research). On the Osmo Mobile SE the speed command worked in the diagnostic app. Recenter and presets therefore use only the speed command, measured by the phone\'s motion sensor (after automatic calibration); the gimbal\'s own angle command is not used because it is not verified. Close DJI Mimo and the Diag app first. Motor control only works when ARMED, and arming is possible only after the gimbal has sent frames with a valid CRC. Run the diagnostic APK test first.</string>
     <string name="gimbal_scan">Find and connect</string>
     <string name="gimbal_scanning">Scanning…</string>
     <string name="gimbal_connect">Connect</string>
@@ -75,7 +75,7 @@
     <string name="gimbal_rearm">Release STOP</string>
     <string name="gimbal_recenter">Recenter</string>
     <string name="gimbal_battery">Gimbal battery: %1$d%%</string>
-    <string name="gimbal_tuning">Tuning (from diagnostics)</string>
+    <string name="gimbal_tuning">Advanced: manual tuning (changing it clears the calibration)</string>
     <string name="gimbal_units">Speed unit: %1$.1f units per °/s</string>
     <string name="gimbal_attitude_verified">I verified attitude feedback in diagnostics</string>
     <string name="gimbal_attitude_note">Only enable this if the angles shown in the diagnostic APK matched the real movement.</string>
@@ -92,6 +92,29 @@
     <string name="gimbal_link_disconnected">not connected</string>
     <string name="gimbal_link_fault">fault</string>
     <string name="gimbal_link_unavailable">unavailable</string>
+    <string name="gimbal_calib_title">Calibration and middle</string>
+    <string name="gimbal_calib_run">Automatic calibration</string>
+    <string name="gimbal_calib_cancel">Stop calibration</string>
+    <string name="gimbal_calib_running">Calibrating: %1$s (%2$d%%)</string>
+    <string name="gimbal_calib_verify">check return</string>
+    <string name="gimbal_calib_done">Calibrated · latency %1$d ms · check error: %2$s</string>
+    <string name="gimbal_calib_none">Not calibrated yet: recenter, presets and sequences start only after calibration.</string>
+    <string name="gimbal_calib_failed">Calibration failed: %1$s</string>
+    <string name="gimbal_calib_hint">Armed, steady (on a tripod or put down), do not touch the gimbal. It moves slowly left-right, up-down and in roll (about 15 s); the phone\'s own motion sensor measures which way and how much. “Middle is here” makes the current direction the middle.</string>
+    <string name="gimbal_home_here">Middle is here</string>
+    <string name="gimbal_level">Level horizon</string>
+    <string name="gimbal_roll_none">roll axis did not respond</string>
+    <string name="gimbal_imu_missing">The phone\'s rotation sensor is not available – positioning does not work.</string>
+    <string name="gimbal_position">Measured: %1$s° right / %2$s° up · horizon %3$s°</string>
+    <string name="gimbal_axis_yaw">pan</string>
+    <string name="gimbal_axis_pitch">tilt</string>
+    <string name="gimbal_axis_roll">roll</string>
+    <string name="gimbal_cerr_not_still">the camera did not settle (is someone moving it, or is it handheld?)</string>
+    <string name="gimbal_cerr_no_response">the axis did not move on command</string>
+    <string name="gimbal_cerr_unexpected">it moved far more than expected – stopped at once</string>
+    <string name="gimbal_cerr_axis">the command moved another axis</string>
+    <string name="gimbal_cerr_tilt">tilt too large – bring it close to level</string>
+    <string name="gimbal_cerr_aborted">aborted</string>
     <string name="gimbal_likely">likely Osmo</string>
 
     <string name="set_title">Settings</string>

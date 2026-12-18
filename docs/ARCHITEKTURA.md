@@ -37,8 +37,16 @@ Camera2 ──► SurfaceTexture ──► WebRTC VideoSource ──► H.264 HW
 AudioEngine (egy AudioRecord) ──► VideoRecorder (AAC) / szintmérő / WebRTC hang │
                                                                               ▼
 Böngésző joystick ──► WS/DataChannel ──► LumaiaServer ──► LumaiaSystem.onJoystick ──► MotionController (50 ms tick)
-                                                                                         └─► GimbalDriver (BLE)
+                                                                                         │  └─► GimbalDriver (BLE, csak sebességparancs)
+Telefon forgásérzékelő (game rotation vector, 50 Hz) ──► ImuPoseTracker ──► mért pozíció ─┘
 ```
+
+**Pozicionálás (1.1.5-től):** a Középre, a presetek és a sorozatok zárt szabályozással mennek: sima pálya a
+sebességparanccsal, a telefon mért helyzetével korrigálva (a késéssel eltolt referenciához), majd beállás fél fokon belülre.
+A tengelyenkénti irányt, valódi sebességet és késést az `AxisCalibrator` méri lassú oda-vissza impulzusokkal. Védelmek:
+csak élesítve; joystick/STOP azonnal megszakít; ha a mért helyzet a céltól távolodik vagy a mozgás a paranccsal
+ellentétes → leállás és `wrong_direction` hiba; ha a mérés elvész → a mozgás leáll. A gimbal saját abszolút szögparancsát
+(nem ellenőrzött) alapból nem használja.
 
 ## Biztonsági modell
 

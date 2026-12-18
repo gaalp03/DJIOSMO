@@ -147,9 +147,13 @@ class MotionControllerTest {
         assertTrue(d.speeds.isNotEmpty())
     }
 
-    @Test fun presetUsesDeviceAbsoluteMoveWhenSupported() {
+    @Test fun presetUsesDeviceAbsoluteMoveOnlyWhenVerified() {
         val (m, d) = controller(caps = GimbalCaps(speed = true, absolute = true))
         m.arm()
+        m.gotoPose(PoseDto(10f, 0f), 1000)
+        assertTrue("unverified absolute frame is not sent", d.absolutes.isEmpty())
+        m.stopAutomation()
+        m.useDeviceAbsolute = true
         assertTrue(m.gotoPose(PoseDto(30f, 10f), 2000))
         assertEquals(1, d.absolutes.size)
         assertEquals(30f, d.absolutes[0].first, 0.01f)

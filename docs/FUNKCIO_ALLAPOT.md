@@ -11,8 +11,13 @@ Jelölések:
 | ⛔ | **Nem támogatott** – technikailag nem lehetséges ismert/dokumentált módon |
 | ❌ | **Nincs megvalósítva** |
 
+**1.1.5 (Középre és kalibrálás):** az 1.1.4-ig a Középre és a presetek a gimbal abszolút szögparancsát küldték, amit
+OM SE-n soha senki nem ellenőrzött, a pozíciót pedig csak becsülte az app. 1.1.5-től ezek a telefon saját forgásérzékelőjével
+mért, zárt szabályozással mennek, a tengelyek irányát és sebességét pedig automatikus kalibrálás méri. Szimulációban
+tesztelve; valódi gimbalon még **nem** – lásd a HARDVER_TESZT „F” lépését.
+
 Ami ténylegesen lefutott ebben a környezetben: mindkét APK debug buildje; Android Lint (0 hiba);
-JVM unit tesztek (core 36, remote 11, obs 3, streaming 2 – mind zöld); webes unit tesztek (6/6);
+JVM unit tesztek (1.1.5: core 87, remote 11, obs 3, app 13, gimbal 4, streaming 2 – mind zöld); webes unit tesztek (7/7);
 Playwright smoke teszt a valódi szerverrel (párosítás PIN-nel, iPhone 13 fekvő és iPad Pro nézet, minden beállításfül,
 monitor/hálózati/óra oldal, OBS-vevő WebSocket, rossz OBS-kulcs → 403, token nélkül → 401), OBS nélküli build.
 **Valódi hardveren eddig** (Galaxy S21 FE, Android 15, Osmo Mobile SE): a Lumaia Remote 1.0.0 elindult, az előnézet
@@ -101,8 +106,11 @@ A fő app gimbal-vezérlése, a Safari-vezérlés, az OBS és a stream valódi h
 | Motorvezérlés OM SE-n | 🟢 / 🧪 | a diagnosztikában igazolva (2026-12-18): yaw +30 °/s jó irányba mozgott (rögzített megfigyelés), a többi irányra külön megfigyelés nincs; a sebesség-skála (10 egység/°/s) nincs lemérve; a fő appból még nem tesztelt |
 | Analóg joystick, változtatható sebesség, érzékenység, expo, holtjáték, invertálás | ✅ / 🧪 | logika unit tesztelve; a valós mozgás kísérleti |
 | Sima gyorsítás/lassítás, határok, watchdog, vészleállító, elakadás-érzékelés | ✅ / 🧪 | unit tesztelve |
-| Középre, presetek 1–8 sima átmenettel, A-B mozgás, szekvenciák, lassú panoráma | ✅ / 🧪 | |
-| Horizont-korrekció (roll) | 🧪 | relatív roll parancs, élesítve és tétlen állapotban |
+| Mért pozíció a telefon forgásérzékelőjéből (game rotation vector: giroszkóp + gyorsulásmérő, mágnes nélkül) | ✅ / 🟡 | 1.1.5-től; a matek (kamera iránya, billentés, horizont fekvő és álló rögzítésnél) unit tesztelve; a billentés és a horizont a gravitációhoz abszolút, a pásztázás a beállított középhez relatív (hosszú idő alatt pár fokot elmászhat → „Itt a közép”); valódi telefonon még nem futott |
+| Automatikus kalibrálás (tengelyenként lassú oda-vissza sebességimpulzus, a telefon méri az irányt, a valódi sebességet és a késést) | ✅ / 🧪 | 1.1.5-től; szimulált gimbalon unit tesztelve (fordított irány, 0,5–2,2× sebesség, 100–260 ms késés, szenzorzaj; nem reagáló, túl gyors, rossz tengelyt mozgató, mozgatott gimbal → biztonságos leállás); a valódi OM SE-n még **nem** futott |
+| Középre, presetek 1–8 sima átmenettel, A-B mozgás, szekvenciák | ✅ / 🧪 | 1.1.5-től zárt szabályozás: csak a (diagnosztikában igazolt) sebességparancs + a telefon mért pozíciója, utána beállás fél fokon belülre; kalibrálás nélkül nem indul; szimulációban 0,5°-on belül ér célba; rossz irány → azonnali leállás („wrong_direction”); a gimbal saját, nem ellenőrzött abszolút szögparancsát **nem** használja (1.1.4-ig ezt használta – ezért nem működött jól); hardveren még nem tesztelt |
+| Lassú panoráma | ✅ / 🧪 | sebességparancs; a határokat a mért pozíció adja |
+| Horizont vízszintezése (roll) | ✅ / 🧪 | 1.1.5-től: ha a dőléstengely reagált a kalibráláskor, roll-sebességgel a telefon gravitációérzékelője szerint 0°-ra áll (±0,5° lépés is mért); különben a régi relatív roll parancs (nem ellenőrzött) |
 | Szögvisszajelzés | 🧪 | csak a tulajdonos ellenőrzése után; a Diag 1.0.0 a tengelyeket felcserélt címkével mutatta (yaw/pitch/roll), 1.0.1-ben javítva – az ellenőrzést 1.0.1-gyel kell elvégezni |
 | Portré/fekvő váltás a gimbalon | ⛔ | nincs dokumentált parancs |
 | Gyári ActiveTrack / gesztusvezérlés távolról | ⛔ | |

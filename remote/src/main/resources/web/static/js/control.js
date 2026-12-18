@@ -641,14 +641,9 @@ function tabGimbal(body) {
   binds.push(() => {
     const G = S.gimbal;
     info.textContent = [t('gimbal.link.' + G.link), G.deviceName, G.battery != null ? t('status.battery') + ' ' + G.battery + '%' + (G.batteryMinutesLeft ? ' ' + fmtRuntime(G.batteryMinutesLeft) : '') : null,
-      t('gimbal.position') + ': ' + G.yaw.toFixed(1) + '° / ' + G.pitch.toFixed(1) + '° (' + t(G.positionSource === 'feedback' ? 'gimbal.feedback' : 'gimbal.estimated') + ')',
       G.fault ? t('gimbal.fault.' + G.fault) : null, G.message ? t('gimbal.msg.' + G.message) : null].filter(Boolean).join(' · ');
   });
-  const btnRow = el('div', { class: 'row', style: { justifyContent: 'flex-start', flexWrap: 'wrap', gap: '8px', padding: '12px 0' } },
-    el('button', { class: 'btn', onclick: () => run('gimbal.recenter') }, icon('home', 'sm'), t('gimbal.recenter')),
-    el('button', { class: 'btn', onclick: () => run('gimbal.home') }, t('gimbal.home')),
-    el('button', { class: 'btn danger', onclick: () => run('gimbal.automation.stop') }, t('gimbal.stopAuto')));
-  body.append(btnRow);
+  calibCard(body);
   const cfg = () => S.gimbal.config;
   const setCfg = (k) => (v) => run('gimbal.config', { [k]: v });
   section(body, 'gimbal.speed');
@@ -697,11 +692,65 @@ function tabGimbal(body) {
   section(body, 'gimbal.horizon');
   body.append(el('div', { class: 'row', style: { justifyContent: 'flex-start', gap: '8px', padding: '8px 0' } },
     el('button', { class: 'btn', text: '↺ 0.5°', onclick: () => run('gimbal.horizon', { deltaDeg: -0.5 }) }),
-    el('button', { class: 'btn', text: '↻ 0.5°', onclick: () => run('gimbal.horizon', { deltaDeg: 0.5 }) })));
+    el('button', { class: 'btn', text: '↻ 0.5°', onclick: () => run('gimbal.horizon', { deltaDeg: 0.5 }) }),
+    el('button', { class: 'btn', text: t('gimbal.level'), onclick: () => run('gimbal.horizon.level') })));
+  note(body, t('gimbal.horizonHint'));
   if (!g.caps.horizonAdjust) note(body, t('err.unsupported'));
   section(body, 'gimbal.orientation');
   note(body, g.caps.orientationSwitch ? '' : t('gimbal.unsupportedProto'));
 }
+
+/** Measured position, automatic calibration, middle and horizon. */
+function calibCard(body) {
+  section(body, 'gimbal.calib');
+  const pos = el('div', { class: 'calib-pos' });
+  const status = el('div', { class: 'calib-status' });
+  const bar = el('div', { class: 'calib-bar' }, el('i'));
+  const detail = el('div', { class: 'note' });
+  const bCal = el('button', { class: 'btn primary', onclick: () => run(S.gimbal.calibration.state === 'running' ? 'gimbal.automation.stop' : 'gimbal.calibrate') });
+  const bHome = el('button', { class: 'btn', onclick: () => run('gimbal.home') }, t('gimbal.home'));
+  const bCenter = el('button', { class: 'btn', onclick: () => run('gimbal.recenter') }, icon('home', 'sm'), t('gimbal.recenter'));
+  const bLevel = el('button', { class: 'btn', onclick: () => run('gimbal.horizon.level') }, t('gimbal.level'));
+  const bStop = el('button', { class: 'btn danger', onclick: () => run('gimbal.automation.stop') }, t('gimbal.stopAuto'));
+  const row = el('div', { class: 'row calib-btns' }, bCal, bCenter, bHome, bLevel, bStop);
+  const reset = el('button', { class: 'btn ghost sm', text: t('gimbal.calib.reset'), onclick: () => run('gimbal.calibration.reset') });
+  body.append(el('div', { class: 'card calib' }, pos, status, bar, detail, row, el('p', { class: 'note', text: t('gimbal.calib.hint') }), reset));
+  binds.push(() => {
+    const G = S.gimbal, c = G.calibration || {};
+    const measured = G.positionSource === 'phone_imu' || G.positionSource === 'feedback';
+    pos.textContent = t('gimbal.position') + ': ' + t('gimbal.calib.stage.yaw') + ' ' + fmtDeg(G.yaw) + ' · ' + t('gimbal.calib.stage.pitch') + ' ' + fmtDeg(G.pitch) +
+      (G.positionSource === 'phone_imu' ? ' · ' + t('gimbal.horizonShort') + ' ' + fmtDeg(G.roll) : '') +
+      ' (' + t('gimbal.src.' + (G.positionSource || 'none')) + ')';
+    pos.classList.toggle('warn', !measured);
+    const running = c.state === 'running';
+    let st, cls;
+    if (!G.imuAvailable && G.link === 'connected') { st = t('gimbal.calib.noImu'); cls = 'bad'; }
+    else if (running) { st = t('gimbal.calib.running') + ': ' + t('gimbal.calib.stage.' + (c.stage || 'yaw')) + ' · ' + Math.round((c.progress || 0) * 100) + '%'; cls = 'warn'; }
+    else if (c.state === 'failed' && c.error) { st = t('gimbal.calib.failed') + ': ' + t('gimbal.cerr.' + c.error) + (c.errorAxis ? ' (' + t('gimbal.calib.stage.' + c.errorAxis) + ')' : ''); cls = 'bad'; }
+    else if (c.calibrated) { st = t('gimbal.calib.ok') + (c.atEpochMs ? ' · ' + new Date(c.atEpochMs).toLocaleString(getLang() === 'en' ? 'en-GB' : 'hu-HU', { dateStyle: 'short', timeStyle: 'short' }) : ''); cls = 'ok'; }
+    else { st = t('gimbal.calib.none'); cls = 'warn'; }
+    status.textContent = st;
+    status.className = 'calib-status ' + cls;
+    bar.classList.toggle('hidden', !running);
+    bar.firstChild.style.width = Math.round((c.progress || 0) * 100) + '%';
+    const axis = (k, sc, dir) => sc == null ? t('gimbal.calib.stage.' + k) + ': ' + t('gimbal.calib.noResp') : t('gimbal.calib.stage.' + k) + ' ×' + fmtNum(sc, 2) + (dir < 0 ? ' (' + t('gimbal.calib.reversed') + ')' : '');
+    detail.textContent = c.calibrated ? [axis('yaw', c.yawScale, c.yawDir), axis('pitch', c.pitchScale, c.pitchDir), axis('roll', c.rollScale, c.rollDir),
+      t('gimbal.calib.latency') + ' ' + c.latencyMs + ' ms', c.verifyErrorDeg != null ? t('gimbal.calib.check') + ' ' + fmtNum(c.verifyErrorDeg, 1) + '°' : null,
+      G.lastMove ? t('gimbal.lastMove') + ': ' + t('gimbal.move.' + G.lastMove) + (G.lastMoveErrorDeg != null ? ' (' + fmtNum(G.lastMoveErrorDeg, 1) + '°)' : '') : null].filter(Boolean).join(' · ') : '';
+    detail.classList.toggle('hidden', !c.calibrated);
+    const ready = ctl() && G.link === 'connected' && G.armed && !G.estop && !G.fault;
+    bCal.textContent = running ? t('gimbal.calib.stop') : (c.calibrated ? t('gimbal.calib.again') : t('gimbal.calib.run'));
+    bCal.disabled = !ctl() || (!running && (!ready || !G.imuAvailable));
+    bCenter.disabled = !ready || !c.calibrated || running;
+    bHome.disabled = !ctl() || G.link !== 'connected' || running;
+    bLevel.disabled = !ready || c.rollScale == null || running;
+    bStop.disabled = !ctl();
+    reset.classList.toggle('hidden', !c.calibrated || running);
+    reset.disabled = !ctl();
+  });
+}
+const fmtNum = (v, d) => { const x = (v || 0).toFixed(d); return getLang() === 'hu' ? x.replace('.', ',') : x; };
+const fmtDeg = (v) => (v > 0.05 ? '+' : v < -0.05 ? '−' : '') + fmtNum(Math.abs(v || 0), 1) + '°';
 
 function tabTracking(body) {
   const tr = S.tracking;

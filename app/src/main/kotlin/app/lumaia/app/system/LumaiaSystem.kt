@@ -32,8 +32,11 @@ import app.lumaia.core.model.StreamState
 import app.lumaia.core.model.SystemState
 import app.lumaia.core.model.Telemetry
 import app.lumaia.core.model.TrackingState
+import app.lumaia.core.motion.AxisCalibration
 import app.lumaia.core.motion.GimbalLink
+import app.lumaia.core.motion.ImuPoseTracker
 import app.lumaia.core.motion.MotionController
+import app.lumaia.core.motion.calibrationDto
 import app.lumaia.core.motion.PanoramaParams
 import app.lumaia.core.motion.PresetBook
 import app.lumaia.core.protocol.ClientIdentity
@@ -110,6 +113,8 @@ class LumaiaSystem(private val ctx: Context) : RemoteBackend {
     val scanner = BleScanner(ctx, bleLog)
     val osmo = OsmoMobileBleDriver(ctx, bleLog, loadTuning())
     val motion = MotionController(Clock.System, loadMotionConfig())
+    /** Phone rotation sensor = measured camera position on the gimbal (pan relative to the middle, tilt, horizon). */
+    val imu = PhoneImu(ctx, ImuPoseTracker(Clock.System))
     val presets = PresetBook(prefs)
     val tracking = TrackingEngine(ctx)
     var webrtc: WebRtcEngine? = null
@@ -171,6 +176,9 @@ class LumaiaSystem(private val ctx: Context) : RemoteBackend {
         started = true
         motion.driver = osmo
         motion.feedbackVerified = osmo.tuning.attitudeVerified
+        if (imu.available) { motion.poseSource = imu.tracker; imu.start() }
+        motion.calibration = AxisCalibration.decode(prefs.getString("gimbal.calib"))
+        motion.onCalibrated = { c -> savePref("gimbal.calib", c.copy(atEpochMs = System.currentTimeMillis()).encode()) }
         camera.onError = { e -> Log.w(TAG, "camera: $e"); onEvent?.invoke("camera:$e") }
         camera.onPhoto = { name -> if (name != null) photoCount++ }
         tracking.composer.composition = CompositionController.Composition.fromWire(prefs.getString("tracking.composition"))
@@ -222,6 +230,7 @@ class LumaiaSystem(private val ctx: Context) : RemoteBackend {
     fun shutdown() {
         orientationListener?.disable()
         motion.emergencyStop()
+        runCatching { imu.stop() }
         runCatching { if (camera.isRecording()) camera.stopRecording { } }
         tickExec.shutdownNow()
         runCatching { server.stop() }
@@ -416,6 +425,8 @@ class LumaiaSystem(private val ctx: Context) : RemoteBackend {
                 link = if (osmo.link.value == GimbalLink.DISCONNECTED && scanner.scanning.value) "scanning" else osmo.link.value.name.lowercase(),
                 deviceName = osmo.deviceName, armed = snap.armed, mode = snap.mode.wire,
                 estop = snap.estop, yaw = snap.yaw, pitch = snap.pitch, roll = snap.roll, positionSource = snap.positionSource,
+                imuAvailable = imu.available, homeSet = snap.homeSet, calibration = snap.calibrationDto(),
+                lastMove = snap.lastMove?.outcome, lastMoveErrorDeg = snap.lastMove?.errorDeg,
                 battery = osmo.battery.value?.level, charging = osmo.battery.value?.charging, batteryMinutesLeft = gimbalMinutesLeft, fault = snap.fault, message = osmo.message.value ?: gimbalNotice,
                 caps = osmo.caps, presets = presets.all(), sequences = presets.sequences(), config = motion.config),
             tracking = TrackingState(available = trackingAvailable, enabled = tracking.enabled, target = tracking.target.wire,
@@ -442,7 +453,12 @@ class LumaiaSystem(private val ctx: Context) : RemoteBackend {
             FeatureStatus("audio.stream", "experimental", "shared microphone capture injected into WebRTC; $hw"),
             FeatureStatus("gimbal.osmo_ble", "experimental", "unofficial protocol; speed command moved an Osmo Mobile SE in the owner's diagnostic test (2026-12-18), not yet tested from this app"),
             FeatureStatus("gimbal.attitude", if (osmo.tuning.attitudeVerified) "experimental" else "unsupported", if (osmo.tuning.attitudeVerified) "verified by owner" else "decode not verified"),
-            FeatureStatus("gimbal.horizon", "experimental", "relative roll command; $hw"),
+            FeatureStatus("gimbal.position", if (imu.available) "experimental" else "unavailable",
+                if (imu.available) "phone rotation sensor as position feedback (tilt and horizon from gravity, pan relative to the middle); $hw" else "no game rotation vector sensor"),
+            FeatureStatus("gimbal.calibration", if (imu.available) "experimental" else "unavailable", "automatic: slow speed pulses per axis measured by the phone sensor; $hw"),
+            FeatureStatus("gimbal.recenter", if (imu.available) "experimental" else "unavailable", "closed-loop speed control to the middle / presets, needs calibration; $hw"),
+            FeatureStatus("gimbal.absolute_frame", "unsupported", "absolute angle command not verified on the Osmo Mobile SE – not used"),
+            FeatureStatus("gimbal.horizon", "experimental", if (motion.calibration?.rollGain != null) "roll speed levelled by the phone's gravity sensor; $hw" else "relative roll command (unverified); $hw"),
             FeatureStatus("gimbal.orientation_switch", "unsupported", "no documented command"),
             FeatureStatus("tracking.detection", if (trackingAvailable) "implemented" else "unavailable", hw),
             FeatureStatus("tracking.digital", if (trackingAvailable) "implemented" else "unavailable", "stream crop only"),
@@ -540,22 +556,30 @@ class LumaiaSystem(private val ctx: Context) : RemoteBackend {
         "gimbal.arm" -> armGimbal()
         "gimbal.connect" -> if (findAndConnectGimbal()) ok else CommandResult.fail(Errors.GIMBAL_UNAVAILABLE)
         "gimbal.disarm" -> { motion.disarm(); osmo.motionAllowed = false; ok }
-        "gimbal.recenter" -> gimbalMove { motion.recenter() }
-        "gimbal.home" -> { motion.setHome(); ok }
+        "gimbal.recenter" -> gimbalPosition { motion.recenter() }
+        "gimbal.home" -> { val measured = motion.setHome(); CommandResult(true, data = buildJsonObject { put("measured", measured) }) }
         "gimbal.automation.stop" -> { motion.stopAutomation(); ok }
+        "gimbal.calibrate" -> if (!gimbalReady()) notArmed() else motion.startCalibration()?.let { CommandResult.fail(it) } ?: ok
+        "gimbal.calibration.reset" -> { motion.stopAutomation(); motion.calibration = null; savePref("gimbal.calib", null); ok }
+        "gimbal.horizon.level" -> when {
+            !gimbalReady() -> notArmed()
+            motion.calibration?.rollGain == null -> CommandResult.fail(Errors.GIMBAL_ROLL_UNAVAILABLE)
+            motion.levelHorizon() -> ok
+            else -> CommandResult.fail(Errors.BUSY)
+        }
         "gimbal.config" -> { motion.config = mergeConfig(motion.config, a); savePref("gimbal.config", Wire.json.encodeToString(MotionConfigDto.serializer(), motion.config)); ok }
         "gimbal.horizon" -> { val d = a.float("deltaDeg") ?: return bad(); if (!gimbalReady()) notArmed() else if (motion.nudgeRoll(d.coerceIn(-5f, 5f))) ok else CommandResult.fail(Errors.BUSY) }
-        "gimbal.preset.goto" -> { val p = presets.get(a.int("slot") ?: return bad()) ?: return bad(); gimbalMove { motion.gotoPose(p.pose, p.transitionMs) } }
+        "gimbal.preset.goto" -> { val p = presets.get(a.int("slot") ?: return bad()) ?: return bad(); gimbalPosition { motion.gotoPose(p.pose, p.transitionMs) } }
         "gimbal.preset.save" -> { val slot = a.int("slot") ?: return bad(); if (slot !in 1..PresetBook.SLOTS) bad() else { presets.save(slot, motion.currentPose(), a.str("name"), a.int("transitionMs")); ok } }
         "gimbal.preset.update" -> { val slot = a.int("slot") ?: return bad(); if (presets.update(slot, a.str("name"), a.int("transitionMs")) != null) ok else bad() }
         "gimbal.preset.delete" -> { presets.delete(a.int("slot") ?: return bad()); ok }
-        "gimbal.sequence.runInline" -> { val steps = parseSteps(a) ?: return bad(); gimbalMove { motion.runSequence(steps, a.bool("loop") ?: false) } }
+        "gimbal.sequence.runInline" -> { val steps = parseSteps(a) ?: return bad(); gimbalPosition { motion.runSequence(steps, a.bool("loop") ?: false) } }
         "gimbal.sequence.save" -> { val steps = a.array("steps") ?: return bad()
             val list = steps.mapNotNull { runCatching { Wire.json.decodeFromJsonElement(SequenceStepDto.serializer(), it) }.getOrNull() }
             if (list.isEmpty()) bad() else { presets.saveSequence(SequenceDto(a.str("id") ?: "seq${System.currentTimeMillis() % 100000}", a.str("name") ?: "Sequence", list, a.bool("loop") ?: false)); ok } }
         "gimbal.sequence.run" -> { val seq = presets.sequence(a.str("id") ?: return bad()) ?: return bad()
             val steps = seq.steps.mapNotNull { st -> presets.get(st.slot)?.let { Triple(it.pose, st.durationMs, st.holdMs) } }
-            if (steps.isEmpty()) bad() else gimbalMove { motion.runSequence(steps, seq.loop) } }
+            if (steps.isEmpty()) bad() else gimbalPosition { motion.runSequence(steps, seq.loop) } }
         "gimbal.sequence.delete" -> { presets.deleteSequence(a.str("id") ?: return bad()); ok }
         "gimbal.panorama.start" -> gimbalMove { motion.startPanorama(PanoramaParams(a.float("speedDps") ?: 4f, a.float("spanDeg") ?: 90f, a.bool("pingPong") ?: true)) }
 
@@ -611,6 +635,13 @@ class LumaiaSystem(private val ctx: Context) : RemoteBackend {
     }
 
     private inline fun gimbalMove(block: () -> Boolean): CommandResult = if (!gimbalReady()) notArmed() else if (block()) ok else CommandResult.fail(Errors.BUSY)
+
+    /** Positioning moves run closed-loop on the measured pose and need a calibration first. */
+    private inline fun gimbalPosition(block: () -> Boolean): CommandResult {
+        if (!gimbalReady()) return notArmed()
+        motion.positioningBlocker()?.let { return CommandResult.fail(it) }
+        return if (block()) ok else CommandResult.fail(Errors.BUSY)
+    }
 
     private fun armGimbal(): CommandResult {
         if (osmo.link.value != GimbalLink.CONNECTED) return CommandResult.fail(Errors.GIMBAL_UNAVAILABLE)
@@ -685,6 +716,10 @@ class LumaiaSystem(private val ctx: Context) : RemoteBackend {
     fun isDimmed() = dimmed
 
     fun setGimbalTuning(t: OsmoTuning) {
+        if (t.speedUnitsPerDps != osmo.tuning.speedUnitsPerDps && motion.calibration != null) {
+            // the measured gains refer to the old unit: measure again
+            motion.calibration = null; savePref("gimbal.calib", null)
+        }
         osmo.tuning = t
         motion.feedbackVerified = t.attitudeVerified
         savePref("gimbal.tuning", "${t.speedUnitsPerDps};${t.maxProtocolSpeed};${t.attitudeVerified}")

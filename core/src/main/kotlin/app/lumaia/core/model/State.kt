@@ -243,8 +243,16 @@ data class GimbalState(
     val yaw: Float = 0f,
     val pitch: Float = 0f,
     val roll: Float = 0f,
-    /** feedback | estimated | none */
+    /** phone_imu (phone rotation sensor) | feedback (gimbal attitude) | estimated | none */
     val positionSource: String = "none",
+    /** The phone has a rotation sensor usable as position feedback. */
+    val imuAvailable: Boolean = false,
+    /** A middle direction was set (explicitly or at arming). */
+    val homeSet: Boolean = false,
+    val calibration: GimbalCalibrationDto = GimbalCalibrationDto(),
+    /** How the last automatic move ended: reached | settle_timeout | feedback_lost | stopped */
+    val lastMove: String? = null,
+    val lastMoveErrorDeg: Float? = null,
     val battery: Int? = null,
     val charging: Boolean? = null,
     /** Estimated minutes left from the measured drain rate of the reported level (null = not enough data). */
@@ -255,6 +263,31 @@ data class GimbalState(
     val presets: List<PresetDto> = emptyList(),
     val sequences: List<SequenceDto> = emptyList(),
     val config: MotionConfigDto = MotionConfigDto(),
+)
+
+/** Automatic axis calibration: progress and the measured result. */
+@Serializable
+data class GimbalCalibrationDto(
+    /** none | running | done | failed */
+    val state: String = "none",
+    val stage: String? = null,
+    val progress: Float = 0f,
+    val error: String? = null,
+    val errorAxis: String? = null,
+    /** A stored calibration is in use. */
+    val calibrated: Boolean = false,
+    val atEpochMs: Long? = null,
+    /** Real speed per commanded speed (1 = as commanded) and direction (+1 / -1) of each axis. */
+    val yawScale: Float? = null,
+    val yawDir: Int? = null,
+    val pitchScale: Float? = null,
+    val pitchDir: Int? = null,
+    /** null = roll did not respond to speed commands (horizon levelling unavailable). */
+    val rollScale: Float? = null,
+    val rollDir: Int? = null,
+    val latencyMs: Int? = null,
+    /** Remaining error after the closed-loop check move at the end of the calibration. */
+    val verifyErrorDeg: Float? = null,
 )
 
 @Serializable

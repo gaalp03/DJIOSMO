@@ -49,7 +49,7 @@ de a késleltetett csomagot nem küldi újra, így egy elavult joystick-érték 
 
 Csak az aktív vezérlő küldheti, kivéve: `gimbal.estop` és `stream.keyframe` (minden párosított eszköz). OBS-kliens csak `stream.keyframe`.
 Hibakódok: `not_controller`, `unknown_command`, `bad_args`, `unsupported`, `busy`, `not_ready`, `gimbal_unavailable`,
-`gimbal_not_armed`, `gimbal_fault`, `gimbal_unverified` (nincs még érvényes keret a gimbalról), `recording_active`, `storage_full`, `internal`.
+`gimbal_not_armed`, `gimbal_fault`, `gimbal_unverified` (nincs még érvényes keret a gimbalról), `gimbal_not_calibrated` (Középre/pozíció kalibrálás előtt), `gimbal_no_position` (nincs mért pozíció), `gimbal_roll_unavailable` (a dőléstengely nem reagált), `recording_active`, `storage_full`, `internal`.
 
 | Csoport | Parancs → argumentumok |
 |---|---|
@@ -57,7 +57,7 @@ Hibakódok: `not_controller`, `unknown_command`, `bad_args`, `unsupported`, `bus
 | Felvétel | `camera.fps {fps}` · `camera.record.size {width,height}` · `camera.record.codec {codec: h264/hevc}` · `camera.record.bitrate {mbps}` · `record.start` · `record.stop` · `record.toggle` · `photo.capture` · `timelapse.start {intervalSec}` · `timelapse.stop` |
 | Hang | `audio.input {id}` · `audio.source {source}` · `audio.stream {enabled}` |
 | Stream | `stream.keyframe` · `stream.bitrate.max {kbps 1000…25000}` · `stream.profile.default {profile}` · `camera.eptz {enabled?, x?, y?, zoom?}` (digitális PTZ, csak a streamen) |
-| Gimbal | `gimbal.connect` (keresés + csatlakozás: a megjegyzett vagy az FFF0-t hirdető gimbalra; csak hallgat) · `gimbal.arm` · `gimbal.disarm` · `gimbal.estop` · `gimbal.rearm` · `gimbal.recenter` · `gimbal.home` · `gimbal.automation.stop` · `gimbal.config {maxSpeedDps, sensitivity, expo, deadzone, invertX, invertY, accelDps2, decelDps2, yawMin, yawMax, pitchMin, pitchMax, trackingMaxSpeedDps, speedScale}` · `gimbal.horizon {deltaDeg}` · `gimbal.preset.goto/save/update/delete {slot 1…8, name?, transitionMs?}` · `gimbal.sequence.runInline {steps:[{slot,durationMs,holdMs}], loop}` · `gimbal.sequence.save/run/delete {id,…}` · `gimbal.panorama.start {speedDps, spanDeg, pingPong}` |
+| Gimbal | `gimbal.connect` (keresés + csatlakozás: a megjegyzett vagy az FFF0-t hirdető gimbalra; csak hallgat) · `gimbal.arm` · `gimbal.disarm` · `gimbal.estop` · `gimbal.rearm` · `gimbal.recenter` (kalibrálás után, zárt szabályozás) · `gimbal.home` („Itt a közép”; a telefon-szenzort horgonyozza) · `gimbal.calibrate` (automatikus kalibrálás, élesítve) · `gimbal.calibration.reset` · `gimbal.horizon.level` · `gimbal.automation.stop` (a kalibrálást is leállítja) · `gimbal.config {maxSpeedDps, sensitivity, expo, deadzone, invertX, invertY, accelDps2, decelDps2, yawMin, yawMax, pitchMin, pitchMax, trackingMaxSpeedDps, speedScale}` · `gimbal.horizon {deltaDeg}` · `gimbal.preset.goto/save/update/delete {slot 1…8, name?, transitionMs?}` · `gimbal.sequence.runInline {steps:[{slot,durationMs,holdMs}], loop}` · `gimbal.sequence.save/run/delete {id,…}` · `gimbal.panorama.start {speedDps, spanDeg, pingPong}` |
 | Tracking | `tracking.enable {enabled}` · `tracking.target {target: person/face}` · `tracking.actuation {actuation: digital/physical}` · `tracking.composition {composition: center/thirds_left/thirds_right}` · `tracking.sensitivity {value 0…1}` · `tracking.select {x,y}` · `tracking.clear` · `motion.detect {enabled, autoRecord}` |
 | Eszköz | `device.dim {enabled}` |
 | Szerver | `auth.devices` · `auth.revoke {deviceId}` · `auth.rotatePin` · `session.kick {clientId}` |

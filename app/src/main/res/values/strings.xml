@@ -69,7 +69,7 @@
 
     <!-- gimbal -->
     <string name="gimbal_title">Gimbal (DJI Osmo Mobile SE)</string>
-    <string name="gimbal_warning">Kísérleti, nem hivatalos Bluetooth protokoll (alkersan/om-research). Osmo Mobile SE-n a diagnosztikában a sebességparancs működött; a többi mód (középre, presetek, szögek) nincs ellenőrizve. Előtte zárd be a DJI Mimo-t és a Diag appot. A motorvezérlés csak élesítve (ARM) működik, és csak akkor élesíthető, ha a gimbal már érvényes CRC-jű kereteket küldött. Előtte futtasd le a diagnosztikai APK tesztjét.</string>
+    <string name="gimbal_warning">Kísérleti, nem hivatalos Bluetooth protokoll (alkersan/om-research). Osmo Mobile SE-n a diagnosztikában a sebességparancs működött. A Középre és a pozíciók ezért csak sebességparanccsal mennek, a telefon mozgásérzékelőjével mérve (automatikus kalibrálás után); a gimbal saját szögparancsát nem használjuk, mert nincs ellenőrizve. Előtte zárd be a DJI Mimo-t és a Diag appot. A motorvezérlés csak élesítve (ARM) működik, és csak akkor élesíthető, ha a gimbal már érvényes CRC-jű kereteket küldött. Előtte futtasd le a diagnosztikai APK tesztjét.</string>
     <string name="gimbal_scan">Keresés és csatlakozás</string>
     <string name="gimbal_scanning">Keresés…</string>
     <string name="gimbal_connect">Csatlakozás</string>
@@ -82,7 +82,7 @@
     <string name="gimbal_rearm">STOP feloldása</string>
     <string name="gimbal_recenter">Középre</string>
     <string name="gimbal_battery">Gimbal akku: %1$d%%</string>
-    <string name="gimbal_tuning">Hangolás (diagnosztika alapján)</string>
+    <string name="gimbal_tuning">Haladó: kézi hangolás (módosítása törli a kalibrálást)</string>
     <string name="gimbal_units">Sebesség-egység: %1$.1f egység / (°/s)</string>
     <string name="gimbal_attitude_verified">A szöghelyzet-visszajelzést ellenőriztem a diagnosztikában</string>
     <string name="gimbal_attitude_note">Csak akkor kapcsold be, ha a diagnosztikai APK-ban a kijelzett szögek megegyeztek a valós mozgással.</string>
@@ -99,6 +99,29 @@
     <string name="gimbal_link_disconnected">nincs kapcsolat</string>
     <string name="gimbal_link_fault">hiba</string>
     <string name="gimbal_link_unavailable">nem elérhető</string>
+    <string name="gimbal_calib_title">Kalibrálás és közép</string>
+    <string name="gimbal_calib_run">Automatikus kalibrálás</string>
+    <string name="gimbal_calib_cancel">Kalibrálás leállítása</string>
+    <string name="gimbal_calib_running">Kalibrálás: %1$s (%2$d%%)</string>
+    <string name="gimbal_calib_verify">ellenőrző visszatérés</string>
+    <string name="gimbal_calib_done">Kalibrálva · késés %1$d ms · ellenőrzés hibája: %2$s</string>
+    <string name="gimbal_calib_none">Még nincs kalibrálva: a Középre, a pozíciók és a sorozatok csak kalibrálás után indulnak.</string>
+    <string name="gimbal_calib_failed">A kalibrálás nem sikerült: %1$s</string>
+    <string name="gimbal_calib_hint">Élesítve, stabilan (állványon vagy letéve), a gimbalhoz ne nyúlj. Lassan jobbra-balra, fel-le és dőlésben mozgat (kb. 15 s); a telefon saját mozgásérzékelője méri, merre és mennyit mozdul. Az „Itt a közép” a mostani irányt teszi középnek.</string>
+    <string name="gimbal_home_here">Itt a közép</string>
+    <string name="gimbal_level">Vízszintbe</string>
+    <string name="gimbal_roll_none">dőléstengely nem reagált</string>
+    <string name="gimbal_imu_missing">A telefon forgásérzékelője nem elérhető – a pozicionálás nem működik.</string>
+    <string name="gimbal_position">Mért helyzet: %1$s° jobbra / %2$s° fel · horizont %3$s°</string>
+    <string name="gimbal_axis_yaw">pásztázás</string>
+    <string name="gimbal_axis_pitch">billentés</string>
+    <string name="gimbal_axis_roll">dőlés</string>
+    <string name="gimbal_cerr_not_still">a kamera nem állt meg (mozgatja valaki, vagy kézben van?)</string>
+    <string name="gimbal_cerr_no_response">a tengely nem mozdult a parancsra</string>
+    <string name="gimbal_cerr_unexpected">a vártnál sokkal jobban mozdult – azonnal leállítva</string>
+    <string name="gimbal_cerr_axis">a parancs másik tengelyt mozgatott</string>
+    <string name="gimbal_cerr_tilt">túl nagy a billentés – állítsd közel vízszintesre</string>
+    <string name="gimbal_cerr_aborted">megszakítva</string>
     <string name="gimbal_likely">valószínűleg Osmo</string>
 
     <!-- settings -->

@@ -7,16 +7,16 @@ Az egész kb. 45–60 perc. A sorrend fontos: először **csak olvasó** Bluetoo
 
 | Fájl | Mire való | Közvetlen letöltés |
 |---|---|---|
-| `Lumaia-Diagnostics-v1.0.1.apk` (~27 MB) | gimbal Bluetooth vizsgálat, csak olvasás → kísérleti motorteszt | [letöltés](https://github.com/gaalp03/DJIOSMO/releases/download/v1.1.4-hwtest.6/Lumaia-Diagnostics-v1.0.1.apk) |
-| `Lumaia-Remote-v1.1.4.apk` (~71 MB) | a fő app: kamera, felvétel, stream, távirányítás, gimbal | [letöltés](https://github.com/gaalp03/DJIOSMO/releases/download/v1.1.4-hwtest.6/Lumaia-Remote-v1.1.4.apk) |
+| `Lumaia-Diagnostics-v1.0.1.apk` (~27 MB) | gimbal Bluetooth vizsgálat, csak olvasás → kísérleti motorteszt | [letöltés](https://github.com/gaalp03/DJIOSMO/releases/download/v1.1.5-hwtest.7/Lumaia-Diagnostics-v1.0.1.apk) |
+| `Lumaia-Remote-v1.1.5.apk` (~71 MB) | a fő app: kamera, felvétel, stream, távirányítás, gimbal | [letöltés](https://github.com/gaalp03/DJIOSMO/releases/download/v1.1.5-hwtest.7/Lumaia-Remote-v1.1.5.apk) |
 
-Release oldal: <https://github.com/gaalp03/DJIOSMO/releases/tag/v1.1.4-hwtest.6>
+Release oldal: <https://github.com/gaalp03/DJIOSMO/releases/tag/v1.1.5-hwtest.7>
 
 **Ha a linkek még 404-et adnak**, a Release még nem készült el. A Release-t a repó saját GitHub Actions workflow-ja készíti el (fordítás a GitHub szerverén, nálad semmi):
 
 1. Nyisd meg: <https://github.com/gaalp03/DJIOSMO/actions/workflows/release-apks.yml>
    (mobilon, ha nem látszik a gomb: böngésző menü → *Asztali nézet*).
-2. **Run workflow** → a tag maradhat `v1.1.4-hwtest.6` → **Run workflow**.
+2. **Run workflow** → a tag maradhat `v1.1.5-hwtest.7` → **Run workflow**.
 3. Kb. 10–15 perc múlva a fenti linkek élnek. Ha a link még 404-et ad, a workflow még fut vagy nem indult el.
 
 ---
@@ -46,7 +46,7 @@ Release oldal: <https://github.com/gaalp03/DJIOSMO/releases/tag/v1.1.4-hwtest.6>
 4. Ha a **Play Protect** szól („ismeretlen alkalmazás”): *További részletek → Telepítés mindenképp*.
 5. Ugyanez a másik APK-val.
 
-> Ezek teszt (debug) buildek. A fájlnév mindig tartalmazza a verziót (pl. `Lumaia-Remote-v1.1.4.apk`).
+> Ezek teszt (debug) buildek. A fájlnév mindig tartalmazza a verziót (pl. `Lumaia-Remote-v1.1.5.apk`).
 > Az új verziót egyszerűen telepítsd rá a régire, nem kell törölni: a beállítások és a párosítások megmaradnak.
 > Minden kiadás ugyanazzal a kulccsal van aláírva (`signing/README.md`). Ha mégis „ütközik / nincs telepítve”
 > hibát kapsz, az APK nem innen, hanem más kulccsal készült: csak ilyenkor töröld a régit (a párosítás is elvész).
@@ -129,9 +129,9 @@ Rángatás, zaj vagy magától induló mozgás esetén: **STOP**, szükség eset
 2. Lumaia Remote → *Gimbal* → *Keresés és csatlakozás* – vagy a webes vezérlőn a *Csatlakoztatás* gomb (a gimbal sora mellett).
    Magától rácsatlakozik a gimbalra (ami az Osmo protokollt hirdeti), és megjegyzi: legközelebb indításkor magától kapcsolódik.
    A csatlakozás csak hallgat. Az *ARM* gomb csak akkor aktív, ha a gimbal már érvényes kereteket küldött.
-3. *Hangolás*: ugyanazt a sebesség-egységet állítsd be, mint a diagnosztikában. Ha a szögek egyeztek, pipáld:
-   „A szöghelyzet-visszajelzést ellenőriztem a diagnosztikában”. Ezt csak a **Diag 1.0.1**-es (vagy újabb) ellenőrzés
-   alapján pipáld: az 1.0.0 a yaw/pitch/roll értékeket felcserélt címkével mutatta.
+3. A *Haladó: kézi hangolás* részt hagyd alapon (10 egység/°/s) – 1.1.5-től a sebességet és az irányt az automatikus
+   kalibrálás méri (F. teszt). A „szöghelyzet-visszajelzést ellenőriztem” pipát csak a **Diag 1.0.1**-es (vagy újabb)
+   ellenőrzés alapján pipáld; a Középre és a pozíciók 1.1.5-től enélkül is működnek, mert a telefon saját érzékelőjét használják.
 4. **ARM** → iPhone-on finoman a joystickkal. Próbáld ki a webes **STOP**-ot is.
 5. Zárd be a Safari fület mozgás közben → a gimbalnak magától meg kell állnia (watchdog).
 
@@ -146,14 +146,34 @@ Rángatás, zaj vagy magától induló mozgás esetén: **STOP**, szükség eset
 5. A videó alján a lencsegombok (pl. `.5×  1×  3×  Elöl`): próbáld végig. Írd meg, mely gombok jelentek meg és működtek.
 6. A felső sávban az akku mellett pár perc után megjelenik a becsült idő (pl. `78% ≈3ó 12p`), a gimbal mellett is (fekvő nézetben).
 
+## 8. F. teszt – automatikus kalibrálás, Középre, pozíciók (1.1.5, csak ha a D. teszt jó volt)
+
+A telefon a gimbalon, a gimbal **állványon vagy stabilan letéve**, kb. vízszintesen. A teszt alatt ne nyúlj hozzá.
+
+1. Webes vezérlő → *Beállítások → Gimbal*. A *Kalibrálás és közép* kártyán a pozíció sorában ezt kell látnod:
+   *(mért – telefon-szenzor)*. Élesítés után a joystickkal fordíts egy kicsit: jobbra → a *pásztázás* nő,
+   felfelé → a *billentés* nő. (Kalibrálás előtt a joystick sebessége és iránya még a régi, becsült beállítás.)
+2. **ARM** → *Automatikus kalibrálás*. Kb. 15 s: jobbra-balra (~16°), fel-le (~9°), majd dőlésben (~4°) mozog, lassan,
+   és visszaáll. A kártyán: *Kalibrálva*, alatta tengelyenként a szorzó és az irány, a késés és az *ellenőrzés hibája*.
+   Ha hibát ír (pl. *a tengely nem mozdult*, *a parancs másik tengelyt mozgatott*), írd meg pontosan, mit írt.
+3. *Itt a közép* → a joystickkal fordítsd el jobbra ~60°-ot és kicsit le → *Középre*.
+   Elvárt: simán visszaáll, a pozíció sor *0,0° / 0,0°* körül (±0,5°) áll meg, a kártyán *utolsó mozgás: célba ért*.
+4. Mentsd el az 1-es pozíciót egy irányban, a 2-est egy másikban (a videó alatti 1–8 gombok hosszú nyomással),
+   majd felváltva hívd elő őket: mindig ugyanoda álljon vissza.
+5. Ha a dőléstengely reagált: billentsd a horizontot ±0,5° gombokkal, majd *Vízszintbe* → a horizont 0° körül.
+6. Biztonság: mozgás közben nyomd meg a joystickot vagy a **STOP**-ot → azonnal álljon meg.
+7. Ha bármikor rossz irányba indul: magától megáll *„Rossz irányba mozdult”* hibával. Ilyenkor STOP feloldása, ARM,
+   és kalibráld újra – és írd meg, mikor történt.
+
 ---
 
-## 8. Mit küldj vissza
+## 9. Mit küldj vissza
 
 - az A. és B. teszt riportját (`Letöltések/LumaiaRemote/lumaia-gimbal-….txt`) – a tartalmát bemásolhatod ide a chatbe;
 - képernyőképet a *2. Kapcsolat és szolgáltatások* részről;
 - képernyőképet a Lumaia Remote *Beállítások → Kijelző* soráról (képkocka / forgatás / OS);
-- pár sort arról, mi működött és mi nem a C., D. és E. tesztben (késés, kép, felvétel, Wi-Fi-kiesés, 35 m, követés, lencsék, akku).
+- pár sort arról, mi működött és mi nem a C., D., E. és F. tesztben (késés, kép, felvétel, Wi-Fi-kiesés, 35 m, követés, lencsék, akku);
+- az F. tesztből a *Kalibrálás és közép* kártya képernyőképét (szorzók, irányok, késés, ellenőrzés hibája).
 
 Ezek alapján frissítem a [hardver-kompatibilitási jelentést](HARDVER_KOMPATIBILITAS.md) és a [funkció-állapot listát](FUNKCIO_ALLAPOT.md).
 Amíg ez nem történt meg, **egyik hardverfunkció sincs igazoltnak jelölve.**

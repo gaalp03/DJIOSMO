@@ -113,6 +113,29 @@ private fun gimbalMessageText(code: String) = when (code) {
     else -> code
 }
 
+private fun fmt1(v: Float) = String.format(java.util.Locale.ROOT, "%.1f", v)
+
+@Composable
+private fun calibStageText(stage: String?) = when (stage) {
+    "yaw" -> stringResource(R.string.gimbal_axis_yaw)
+    "pitch" -> stringResource(R.string.gimbal_axis_pitch)
+    "roll" -> stringResource(R.string.gimbal_axis_roll)
+    "verify" -> stringResource(R.string.gimbal_calib_verify)
+    else -> ""
+}
+
+@Composable
+private fun calibErrorText(code: String?) = when (code) {
+    "not_still" -> stringResource(R.string.gimbal_cerr_not_still)
+    "no_response" -> stringResource(R.string.gimbal_cerr_no_response)
+    "unexpected_motion" -> stringResource(R.string.gimbal_cerr_unexpected)
+    "axis_mismatch" -> stringResource(R.string.gimbal_cerr_axis)
+    "tilt_out_of_range" -> stringResource(R.string.gimbal_cerr_tilt)
+    "no_imu" -> stringResource(R.string.gimbal_imu_missing)
+    "aborted_by_user", "aborted", "stopped" -> stringResource(R.string.gimbal_cerr_aborted)
+    else -> code ?: ""
+}
+
 @Composable
 fun GimbalPanel(system: LumaiaSystem, st: SystemState) {
     val ctx = LocalContext.current
@@ -161,7 +184,28 @@ fun GimbalPanel(system: LumaiaSystem, st: SystemState) {
                 else -> PrimaryButton(stringResource(R.string.gimbal_arm), { system.runLocal("gimbal.arm") }, color = Lumaia.Ok, enabled = notify.crcOk > 0)
             }
             PrimaryButton(stringResource(R.string.gimbal_estop), { system.runLocal("gimbal.estop") }, color = Lumaia.Rec)
-            GhostButton(stringResource(R.string.gimbal_recenter), { system.runLocal("gimbal.recenter") }, enabled = g.armed && !g.estop)
+            GhostButton(stringResource(R.string.gimbal_recenter), { system.runLocal("gimbal.recenter") }, enabled = g.armed && !g.estop && g.calibration.calibrated)
+        }
+
+        if (g.link == "connected") Section(stringResource(R.string.gimbal_calib_title)) {
+            val cal = g.calibration
+            if (!g.imuAvailable) Note(stringResource(R.string.gimbal_imu_missing), Lumaia.Bad)
+            if (g.positionSource == "phone_imu") Text(stringResource(R.string.gimbal_position, fmt1(g.yaw), fmt1(g.pitch), fmt1(g.roll)), color = Lumaia.Text, fontSize = 13.sp)
+            when (cal.state) {
+                "running" -> StatusLine(Lumaia.Warn, stringResource(R.string.gimbal_calib_running, calibStageText(cal.stage), (cal.progress * 100).toInt()))
+                "failed" -> Note(stringResource(R.string.gimbal_calib_failed, calibErrorText(cal.error)), Lumaia.Bad)
+                else -> Unit
+            }
+            if (cal.calibrated) StatusLine(Lumaia.Ok, stringResource(R.string.gimbal_calib_done, cal.latencyMs ?: 0,
+                cal.verifyErrorDeg?.let { fmt1(it) + "°" } ?: "–") + if (cal.rollScale == null) " · " + stringResource(R.string.gimbal_roll_none) else "")
+            else if (cal.state != "running") Note(stringResource(R.string.gimbal_calib_none), Lumaia.Warn)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (cal.state == "running") GhostButton(stringResource(R.string.gimbal_calib_cancel), { system.runLocal("gimbal.automation.stop") })
+                else PrimaryButton(stringResource(R.string.gimbal_calib_run), { system.runLocal("gimbal.calibrate") }, enabled = g.armed && !g.estop && g.fault == null && g.imuAvailable)
+                GhostButton(stringResource(R.string.gimbal_home_here), { system.runLocal("gimbal.home") })
+                GhostButton(stringResource(R.string.gimbal_level), { system.runLocal("gimbal.horizon.level") }, enabled = g.armed && cal.rollScale != null)
+            }
+            Note(stringResource(R.string.gimbal_calib_hint))
         }
 
         Section(stringResource(R.string.gimbal_tuning)) {

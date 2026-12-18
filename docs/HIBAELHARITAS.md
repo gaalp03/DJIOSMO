@@ -59,9 +59,14 @@ A vezérlő *Stream* fülén látod: felbontás, FPS, bitráta, RTT, csomagveszt
 | nem találja a keresés | gimbal bekapcsolva (telefon befogva, kar kinyitva); **DJI Mimo bezárva** (a háttérből is!); Bluetooth be; „Közeli eszközök” engedély |
 | csatlakozik, de „protocol_not_found” | az OM SE ezen a firmware-en nem a dokumentált szolgáltatást (FFF0/FFF4/FFF5) kínálja → a motorvezérlés nem lehetséges; a rendszer passzív marad. Küldd el a diagnosztikai riportot. |
 | ARM nem engedélyezhető | nincs kapcsolat, vagy STOP/hiba aktív → *STOP feloldása*, majd ARM |
-| túl gyors / túl lassú mozgás | a sebesség-egység nincs kalibrálva → diagnosztikában mérd ki, és állítsd be a *Gimbal → Hangolás* csúszkán |
+| túl gyors / túl lassú / fordított mozgás | *Gimbal → Automatikus kalibrálás* (élesítve, állványon, ne nyúlj hozzá). A kézi *Hangolás* csúszka módosítása törli a kalibrálást. |
+| „Előbb kalibráld a gimbalt” a Középre / pozíció gombra | a Középre, a pozíciók és a sorozatok 1.1.5-től csak kalibrálás után indulnak (a telefon mért helyzete alapján állnak be) |
+| a kalibrálás „a kamera nem állt meg” hibával leáll | valaki fogja/mozgatja, vagy kézben van; tedd állványra vagy stabil felületre |
+| a kalibrálás „a parancs másik tengelyt mozgatott” / „nem mozdult” | küldd el a kártya képernyőképét; a pozicionálás addig nem indul (a joystick működik) |
+| „Rossz irányba mozdult – leállítva” | a zárt szabályozás észrevette, hogy a gimbal a céltól távolodik, és megállt. STOP feloldása → ARM → kalibráld újra. Ha ismétlődik, küldd el, mikor történt. |
+| a Középre lassan elcsúszik (pár fok / sok perc) | a telefon pásztázás-érzékelése giroszkópos, hosszú idő alatt kicsit elmászhat → állítsd vissza kézzel, és *Itt a közép* |
 | „feedback_lost”, „stall”, „link_unstable” hiba | a rendszer biztonsági okból leállított. Ellenőrizd a gimbalt (akku, mechanika). Ismert időszakos hardverhiba esetén a szoftver nem tudja megjavítani – ilyenkor ne használd motoros módban. |
-| a gimbal saját gombjai után eltérő pozíció | a gimbal saját gombjai/üzemmódjai felülírhatják a pozíció-becslést → *Gimbal → Home* (nullpont) vagy Középre |
+| a gimbal saját gombjai után eltérő pozíció | a pozíciót 1.1.5-től a telefon méri, így ez követi a valóságot; ha a „közép” irányát akarod áthelyezni → *Itt a közép* |
 
 A motorok azonnal megállnak: joystick elengedésekor, ha a vezérlő oldal háttérbe kerül / fókuszt veszít / lecsatlakozik,
 ha 300 ms-ig nem jön joystick-adat (watchdog), STOP-ra, és kapcsolatvesztéskor.

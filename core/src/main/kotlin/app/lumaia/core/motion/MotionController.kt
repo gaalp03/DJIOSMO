@@ -9,8 +9,30 @@ import kotlin.math.min
 
 enum class MotionMode(val wire: String) {
     IDLE("idle"), MANUAL("manual"), TRACKING("tracking"), MOVE("move"), SEQUENCE("sequence"),
-    PANORAMA("panorama"), ESTOP("estop"), FAULT("fault"), DISCONNECTED("idle")
+    PANORAMA("panorama"), CALIBRATE("calibrate"), ESTOP("estop"), FAULT("fault"), DISCONNECTED("idle")
 }
+
+/** Progress and result of the automatic axis calibration. */
+data class CalibrationStatus(
+    /** none | running | done | failed */
+    val state: String = "none",
+    /** yaw | pitch | roll | verify while running */
+    val stage: String? = null,
+    val progress: Float = 0f,
+    val error: String? = null,
+    val axis: String? = null,
+    val report: List<AxisCalibrator.AxisResult> = emptyList(),
+    /** Remaining error of the closed-loop return move right after the calibration (degrees). */
+    val verifyErrorDeg: Float? = null,
+)
+
+/** How the last automatic move ended. */
+data class MoveResult(
+    /** reached | settle_timeout | feedback_lost | stopped */
+    val outcome: String,
+    val errorDeg: Float?,
+    val closedLoop: Boolean,
+)
 
 data class MotionSnapshot(
     val mode: MotionMode,
@@ -20,8 +42,12 @@ data class MotionSnapshot(
     val yaw: Float,
     val pitch: Float,
     val roll: Float,
-    /** feedback | estimated | none */
+    /** phone_imu | feedback | estimated | none */
     val positionSource: String,
+    val calibration: AxisCalibration? = null,
+    val calibrationStatus: CalibrationStatus = CalibrationStatus(),
+    val lastMove: MoveResult? = null,
+    val homeSet: Boolean = false,
 )
 
 data class PanoramaParams(val speedDps: Float = 4f, val spanDeg: Float = 90f, val pingPong: Boolean = true)
@@ -36,7 +62,13 @@ data class PanoramaParams(val speedDps: Float = 4f, val spanDeg: Float = 90f, va
  *  * every speed command carries a short validity window so the device stops by itself if
  *    this process dies or the radio link drops
  *  * soft angle limits around the home position
- *  * stall detection when verified attitude feedback is available; repeated link drops latch a fault
+ *  * stall detection when measured feedback is available; repeated link drops latch a fault
+ *
+ * Positioning (return to the middle, presets, sequences) is closed-loop: the trajectory is driven
+ * with the speed command only and corrected with a measured pose ([poseSource], the phone's own
+ * rotation sensor), then settled until the remaining error is below half a degree. The measured
+ * speed gain and direction of every axis come from [AxisCalibration]. A move that drives the
+ * camera away from its target is stopped and latched as a fault ("wrong_direction").
  */
 class MotionController(
     private val clock: Clock,
@@ -61,6 +93,22 @@ class MotionController(
 
     /** Use device attitude feedback only after the owner verified it in diagnostics. */
     @Volatile var feedbackVerified: Boolean = false
+
+    /** Measured camera pose (phone rotation sensor); preferred over every other position source. */
+    @Volatile var poseSource: PoseSource? = null
+
+    /** Measured axis gains/directions; null = not calibrated (speed commands are sent unscaled). */
+    var calibration: AxisCalibration? = null
+        set(value) = synchronized(lock) { field = value?.takeIf { it.valid() } }
+
+    /** Called (on the motion thread) when an automatic calibration succeeded. */
+    @Volatile var onCalibrated: ((AxisCalibration) -> Unit)? = null
+
+    /**
+     * The device's own absolute angle command is used only when this is set, i.e. after it was
+     * verified on the actual gimbal. Default: closed-loop speed control.
+     */
+    @Volatile var useDeviceAbsolute: Boolean = false
 
     private val yawSmoother = VelocitySmoother(config.accelDps2, config.decelDps2)
     private val pitchSmoother = VelocitySmoother(config.accelDps2, config.decelDps2)
@@ -98,10 +146,30 @@ class MotionController(
     private var stallSince = -1L
     private var stallRef: Attitude? = null
 
+    /** phone_imu | feedback while a fresh measurement exists, else null. */
+    private var fbSource: String? = null
+    private var fbPrev: Attitude? = null
+    private var rateYaw = 0f
+    private var ratePitch = 0f
+    private var rateRoll = 0f
+    private val wrongSince = LongArray(2) { -1L }
+
+    private var calibrator: AxisCalibrator? = null
+    private var calibStatus = CalibrationStatus()
+    private var lastMove: MoveResult? = null
+    private var rollGoal: RollGoal? = null
+
     private class MovePlan(
         val from: PoseDto, val to: PoseDto, val startMs: Long, val durationMs: Long,
         val easing: Easing, val deviceAbsolute: Boolean,
-    )
+        val closedLoop: Boolean = false, val verify: Boolean = false,
+    ) {
+        var settledTicks = 0
+        val startDistYaw = abs(to.yaw - from.yaw)
+        val startDistPitch = abs(to.pitch - from.pitch)
+    }
+
+    private class RollGoal(val target: Float, val deadlineMs: Long) { var settledTicks = 0 }
 
     private class SequenceRun(val steps: List<Pair<PoseDto, Pair<Int, Int>>>, val loop: Boolean) {
         var index = 0
@@ -114,7 +182,9 @@ class MotionController(
 
     // ---------------------------------------------------------------- inputs
 
-    fun arm() = synchronized(lock) { if (fault == null && !estop) armed = true }
+    fun arm() = synchronized(lock) {
+        if (fault == null && !estop) { armed = true; poseSource?.ensureHome() }
+    }
     fun disarm() = synchronized(lock) { haltLocked(); armed = false }
 
     fun emergencyStop() = synchronized(lock) {
@@ -126,6 +196,7 @@ class MotionController(
     fun rearm() = synchronized(lock) {
         estop = false
         fault = null
+        wrongSince.fill(-1L)
         disconnects.clear()
         armed = false
         resetMotion()
@@ -188,7 +259,14 @@ class MotionController(
     fun nudgeRoll(deltaDeg: Float): Boolean = synchronized(lock) {
         val d = driver ?: return false
         if (!armed || estop || fault != null || !d.caps.horizonAdjust || d.link.value != GimbalLink.CONNECTED) return false
-        if (move != null || sequence != null || panorama != null || wasMoving) return false
+        if (move != null || sequence != null || panorama != null || calibrator != null) return false
+        if (closedRollLocked()) {
+            // measured: drive the roll axis with speed commands until the horizon moved by delta
+            val base = rollGoal?.target ?: estRoll
+            rollGoal = RollGoal((base + deltaDeg).coerceIn(-10f, 10f), clock.nowMs() + 4000)
+            return true
+        }
+        if (wasMoving) return false
         val target = (estRoll + deltaDeg).coerceIn(-30f, 30f)
         val delta = target - estRoll
         if (delta == 0f) return false
@@ -197,16 +275,70 @@ class MotionController(
         ok
     }
 
-    fun stopAutomation() = synchronized(lock) { move = null; sequence = null; panorama = null }
+    /**
+     * Levels the picture's horizon using the measured gravity direction (roll speed commands).
+     * Needs a measured pose and a roll axis that responded during calibration.
+     */
+    fun levelHorizon(): Boolean = synchronized(lock) {
+        if (!canMoveLocked() || move != null || sequence != null || panorama != null || calibrator != null) return false
+        if (!closedRollLocked()) return false
+        rollGoal = RollGoal(0f, clock.nowMs() + 5000)
+        true
+    }
 
-    /** Sets the estimated position, e.g. after the operator manually centred the gimbal. */
-    fun setHome() = synchronized(lock) { estYaw = 0f; estPitch = 0f; estRoll = 0f; positionKnown = true }
+    fun stopAutomation() = synchronized(lock) {
+        if (calibrator != null) { calibrator = null; calibStatus = calibStatus.copy(state = "failed", error = "aborted") }
+        if (move != null) lastMove = MoveResult("stopped", null, move!!.closedLoop)
+        move = null; sequence = null; panorama = null; rollGoal = null
+    }
+
+    /**
+     * Makes the current direction the middle. With a measured pose this anchors the phone sensor
+     * (pan and tilt); otherwise it only resets the estimate. Returns true when it was measured.
+     */
+    fun setHome(): Boolean = synchronized(lock) {
+        val ps = poseSource
+        if (ps != null && ps.setHomeHere()) {
+            positionKnown = true; fbPrev = null
+            updateFromFeedbackLocked(clock.nowMs())
+            return true
+        }
+        estYaw = 0f; estPitch = 0f; estRoll = 0f; positionKnown = true
+        false
+    }
 
     fun currentPose(): PoseDto = synchronized(lock) { PoseDto(estYaw, estPitch, estRoll) }
 
+    /** Null when positioning (middle, presets, sequences) can run, else the reason it cannot. */
+    fun positioningBlocker(): String? = synchronized(lock) {
+        val d = driver
+        when {
+            d != null && d.caps.absolute && useDeviceAbsolute -> null
+            freshFeedbackLocked(clock.nowMs()) == null -> "gimbal_no_position"
+            calibration == null -> "gimbal_not_calibrated"
+            else -> null
+        }
+    }
+
+    /**
+     * Starts the automatic calibration (armed, connected, idle, measured pose required).
+     * Returns null on success or an error code.
+     */
+    fun startCalibration(): String? = synchronized(lock) {
+        if (!canMoveLocked()) return "gimbal_not_armed"
+        val ps = poseSource ?: return "gimbal_no_position"
+        if (ps.pose() == null) return "gimbal_no_position"
+        ps.ensureHome()
+        haltLocked()
+        calibrator = AxisCalibrator()
+        calibStatus = CalibrationStatus(state = "running", stage = "yaw")
+        null
+    }
+
     fun snapshot(): MotionSnapshot = synchronized(lock) {
-        MotionSnapshot(mode, armed, estop, fault, estYaw, estPitch, estRoll,
-            when { usingFeedbackLocked() -> "feedback"; positionKnown -> "estimated"; else -> "none" })
+        val src = fbSource ?: if (positionKnown) "estimated" else "none"
+        MotionSnapshot(mode, armed, estop, fault, estYaw, estPitch, estRoll, src,
+            calibration, calibStatus, lastMove, poseSource?.homeSet ?: positionKnown)
     }
 
     // ---------------------------------------------------------------- tick
@@ -239,14 +371,19 @@ class MotionController(
             return@synchronized
         }
         val joystickActive = joyFresh && joyNonZero
-        if (joystickActive && (move != null || sequence != null || panorama != null)) {
+        if (joystickActive && (move != null || sequence != null || panorama != null || calibrator != null || rollGoal != null)) {
             val deviceMove = move?.deviceAbsolute == true
-            move = null; sequence = null; panorama = null
+            if (move != null) lastMove = MoveResult("stopped", null, move!!.closedLoop)
+            if (calibrator != null) { calibrator = null; calibStatus = calibStatus.copy(state = "failed", error = "aborted_by_user") }
+            move = null; sequence = null; panorama = null; rollGoal = null
             if (deviceMove) d.stop()
         }
 
+        calibrator?.let { cal -> runCalibrationLocked(cal, now, d); return@synchronized }
+
         var targetYaw = 0f
         var targetPitch = 0f
+        var targetRoll = 0f
         var bypassSmoothing = false
 
         val mv = move
@@ -270,8 +407,13 @@ class MotionController(
                     yawSmoother.reset(); pitchSmoother.reset(); wasMoving = false
                     if (t >= 1f) finishMoveLocked(now)
                     return@synchronized
+                } else if (mv.closedLoop) {
+                    val v = closedLoopVelocityLocked(mv, now)
+                    if (v == null) { stopIfMovingLocked(d); return@synchronized }
+                    targetYaw = v.first; targetPitch = v.second
+                    bypassSmoothing = true
                 } else {
-                    // Velocity-tracked trajectory for drivers without absolute positioning.
+                    // Velocity-tracked trajectory on the estimate (no measured pose).
                     val e0 = mv.easing.apply(t)
                     val t1 = ((now + tickMs - mv.startMs).toFloat() / mv.durationMs).coerceIn(0f, 1f)
                     val e1 = mv.easing.apply(t1)
@@ -297,6 +439,11 @@ class MotionController(
                 else if (p.direction < 0 && estYaw <= p.minYaw) { if (p.pingPong) p.direction = 1f else panorama = null }
                 targetYaw = if (panorama != null) p.direction * p.speed else 0f
             }
+            rollGoal != null -> {
+                mode = MotionMode.MOVE
+                targetRoll = rollVelocityLocked(rollGoal!!, now)
+                bypassSmoothing = true
+            }
             now - trackTs <= 500 -> {
                 mode = MotionMode.TRACKING
                 targetYaw = trackYaw.coerceIn(-c.trackingMaxSpeedDps, c.trackingMaxSpeedDps)
@@ -318,14 +465,19 @@ class MotionController(
             vPitch = pitchSmoother.step(targetPitch, dt)
         }
 
-        if (vYaw != 0f || vPitch != 0f) {
-            d.sendSpeed(vYaw * c.speedScale, vPitch * c.speedScale, 0f, commandWindowMs)
+        if (vYaw != 0f || vPitch != 0f || targetRoll != 0f) {
+            val cal = calibration
+            val gy = cal?.yawGain ?: 1f
+            val gp = cal?.pitchGain ?: 1f
+            val gr = cal?.rollGain ?: 1f
+            d.sendSpeed(vYaw * gy * c.speedScale, vPitch * gp * c.speedScale, targetRoll * gr, commandWindowMs)
             wasMoving = true
             if (!usingFeedbackLocked()) {
                 estYaw += vYaw * dt
                 estPitch += vPitch * dt
             }
             checkStallLocked(now, vYaw, vPitch, d)
+            if (fault == null && mv != null && mv.closedLoop && move === mv) checkWrongDirectionLocked(mv, now, vYaw, vPitch)
         } else {
             stallSince = -1L
             stopIfMovingLocked(d)
@@ -339,10 +491,21 @@ class MotionController(
         return armed && !estop && fault == null && d.link.value == GimbalLink.CONNECTED
     }
 
-    private fun startMoveLocked(target: PoseDto, durationMs: Long, easing: Easing) {
+    private fun startMoveLocked(target: PoseDto, durationMs: Long, easing: Easing, verify: Boolean = false) {
         val d = driver ?: return
         val from = PoseDto(estYaw, estPitch, estRoll)
-        val useAbsolute = d.caps.absolute
+        val useAbsolute = d.caps.absolute && useDeviceAbsolute
+        rollGoal = null
+        wrongSince.fill(-1L)
+        if (!useAbsolute && calibration != null && freshFeedbackLocked(clock.nowMs()) != null) {
+            // closed loop: keep the peak speed of the smooth profile (1.875 × average) under 80 % of the limit
+            val dist = max(abs(target.yaw - from.yaw), abs(target.pitch - from.pitch))
+            val minMs = (1.875f * dist / (0.8f * config.maxSpeedDps) * 1000f).toLong()
+            val to = PoseDto(target.yaw, target.pitch, estRoll)
+            move = MovePlan(from, to, clock.nowMs(), max(durationMs, minMs).coerceAtMost(120_000), easing, false, closedLoop = true, verify = verify)
+            positionKnown = true
+            return
+        }
         if (useAbsolute) {
             // The device interpolates; split long moves into ≤25 s segments is unnecessary because
             // the duration is capped by the protocol – clamp instead.
@@ -355,9 +518,12 @@ class MotionController(
         positionKnown = true
     }
 
-    private fun finishMoveLocked(now: Long) {
+    private fun finishMoveLocked(now: Long, outcome: String = "reached") {
         val mv = move ?: return
         if (!usingFeedbackLocked()) { estYaw = mv.to.yaw; estPitch = mv.to.pitch; estRoll = mv.to.roll }
+        val err = if (mv.closedLoop) max(abs(mv.to.yaw - estYaw), abs(mv.to.pitch - estPitch)) else null
+        lastMove = MoveResult(outcome, err, mv.closedLoop)
+        if (mv.verify) calibStatus = calibStatus.copy(stage = null, progress = 1f, verifyErrorDeg = err)
         move = null
         val seq = sequence
         if (seq != null) {
@@ -394,24 +560,161 @@ class MotionController(
         return PoseDto(p.yaw.coerceIn(c.yawMin, c.yawMax), p.pitch.coerceIn(c.pitchMin, c.pitchMax), p.roll.coerceIn(-30f, 30f))
     }
 
-    private fun usingFeedbackLocked(): Boolean {
-        val a = driver?.attitude?.value ?: return false
-        return feedbackVerified && clock.nowMs() - a.timestampMs < 1000
+    private fun usingFeedbackLocked(): Boolean = freshFeedbackLocked(clock.nowMs()) != null
+
+    /** Fresh measured pose: phone sensor first, then the device's own (owner-verified) attitude. */
+    private fun freshFeedbackLocked(now: Long): Pair<Attitude, String>? {
+        poseSource?.pose()?.let { return it to "phone_imu" }
+        if (!feedbackVerified) return null
+        val a = driver?.attitude?.value ?: return null
+        return if (now - a.timestampMs < 1000) a to "feedback" else null
     }
 
     private fun updateFromFeedbackLocked(now: Long) {
-        if (!feedbackVerified) return
-        val a = driver?.attitude?.value ?: return
-        if (now - a.timestampMs < 1000) {
+        val fb = freshFeedbackLocked(now)
+        if (fb != null) {
+            val a = fb.first
+            val prev = fbPrev
+            if (prev != null && a.timestampMs > prev.timestampMs) {
+                val sec = (a.timestampMs - prev.timestampMs) / 1000f
+                rateYaw += 0.5f * (ImuMath.wrap180(a.yaw - prev.yaw) / sec - rateYaw)
+                ratePitch += 0.5f * ((a.pitch - prev.pitch) / sec - ratePitch)
+                rateRoll += 0.5f * (ImuMath.wrap180(a.roll - prev.roll) / sec - rateRoll)
+            }
+            if (prev == null || a.timestampMs != prev.timestampMs) fbPrev = a
             estYaw = a.yaw; estPitch = a.pitch; estRoll = a.roll; positionKnown = true
-        } else if (wasMoving) {
+            fbSource = fb.second
+            return
+        }
+        val had = fbSource
+        fbSource = null; fbPrev = null; rateYaw = 0f; ratePitch = 0f; rateRoll = 0f
+        if (had != null && (move?.closedLoop == true || rollGoal != null || calibrator != null)) {
+            // measured positioning cannot continue blind: stop it (no latch, the operator can retry)
+            if (calibrator != null) { calibrator = null; calibStatus = calibStatus.copy(state = "failed", error = "no_imu") }
+            if (move != null) lastMove = MoveResult("feedback_lost", null, true)
+            move = null; sequence = null; rollGoal = null
+            val dv = driver
+            if (dv != null && wasMoving) { dv.stop(); wasMoving = false }
+            yawSmoother.reset(); pitchSmoother.reset()
+        } else if (had == "feedback" && wasMoving) {
+            setFaultLocked("feedback_lost")
+        } else if (poseSource == null && feedbackVerified && driver?.attitude?.value != null && wasMoving) {
             setFaultLocked("feedback_lost")
         }
     }
 
+    /** Roll speed control is used only with a measured horizon and a roll axis that responded. */
+    private fun closedRollLocked(): Boolean = calibration?.rollGain != null && poseSource?.pose() != null
+
+    private fun latencySec(): Float = ((calibration?.latencyMs ?: 150).coerceIn(30, 600)) / 1000f
+
+    /** Trajectory + correction, then settling on the target. Null when the move was aborted. */
+    private fun closedLoopVelocityLocked(mv: MovePlan, now: Long): Pair<Float, Float>? {
+        val c = config
+        val lat = latencySec()
+        val stepSec = tickMs / 1000f
+        val end = mv.startMs + mv.durationMs
+        if (runawayLocked(mv)) return null
+        if (now < end) {
+            fun at(ms: Long): Float = mv.easing.apply(((ms - mv.startMs).toFloat() / mv.durationMs).coerceIn(0f, 1f))
+            val e0 = at(now); val e1 = at(now + tickMs)
+            // compare the measurement with where the camera should have been one latency ago
+            val eLag = at(now - (lat * 1000).toLong())
+            val ffYaw = (lerp(mv.from.yaw, mv.to.yaw, e1) - lerp(mv.from.yaw, mv.to.yaw, e0)) / stepSec
+            val ffPitch = (lerp(mv.from.pitch, mv.to.pitch, e1) - lerp(mv.from.pitch, mv.to.pitch, e0)) / stepSec
+            val vy = ffYaw + TRAJ_GAIN * (lerp(mv.from.yaw, mv.to.yaw, eLag) - estYaw)
+            val vp = ffPitch + TRAJ_GAIN * (lerp(mv.from.pitch, mv.to.pitch, eLag) - estPitch)
+            return vy.coerceIn(-c.maxSpeedDps, c.maxSpeedDps) to vp.coerceIn(-c.maxSpeedDps, c.maxSpeedDps)
+        }
+        // settle: proportional approach with a small minimum speed, stable for the measured latency
+        val k = min(2.5f, 0.5f / lat)
+        val ey = mv.to.yaw - estYaw
+        val ep = mv.to.pitch - estPitch
+        val inside = abs(ey) <= SETTLE_TOL && abs(ep) <= SETTLE_TOL
+        mv.settledTicks = if (inside) mv.settledTicks + 1 else 0
+        if (mv.settledTicks >= 3) { finishMoveLocked(now); return 0f to 0f }
+        if (now - end > SETTLE_TIMEOUT_MS) { finishMoveLocked(now, "settle_timeout"); return 0f to 0f }
+        fun settle(e: Float): Float {
+            if (abs(e) <= SETTLE_TOL * 0.6f) return 0f
+            val v = (k * e).coerceIn(-SETTLE_MAX_DPS, SETTLE_MAX_DPS)
+            return if (abs(v) < SETTLE_MIN_DPS) Math.copySign(SETTLE_MIN_DPS, e) else v
+        }
+        return settle(ey) to settle(ep)
+    }
+
+    private fun rollVelocityLocked(g: RollGoal, now: Long): Float {
+        val e = g.target - estRoll
+        if (abs(e) <= 0.25f) g.settledTicks++ else g.settledTicks = 0
+        if (g.settledTicks >= 3 || now > g.deadlineMs) {
+            lastMove = MoveResult(if (g.settledTicks >= 3) "reached" else "settle_timeout", abs(e), true)
+            rollGoal = null
+            return 0f
+        }
+        if (abs(e) <= 0.15f) return 0f
+        val v = (min(2.5f, 0.5f / latencySec()) * e).coerceIn(-5f, 5f)
+        return if (abs(v) < 0.6f) Math.copySign(0.6f, e) else v
+    }
+
+    /** The error grew far beyond the original distance: the axis runs the wrong way. */
+    private fun runawayLocked(mv: MovePlan): Boolean {
+        val bad = abs(mv.to.yaw - estYaw) > mv.startDistYaw + RUNAWAY_DEG || abs(mv.to.pitch - estPitch) > mv.startDistPitch + RUNAWAY_DEG
+        if (bad) setFaultLocked("wrong_direction")
+        return bad
+    }
+
+    /**
+     * Commanded one way, measured clearly the other way → stop (wrong sign, or a hand on the gimbal).
+     * Immediate once the camera is also further from the target than at the start, otherwise after
+     * a while (the reversal right after a direction change is normal because of the latency).
+     */
+    private fun checkWrongDirectionLocked(mv: MovePlan, now: Long, vYaw: Float, vPitch: Float) {
+        val limit = 700L + (latencySec() * 1000).toLong()
+        fun check(i: Int, cmd: Float, rate: Float, err: Float, startDist: Float) {
+            if (abs(cmd) > 4f && abs(rate) > 2f && cmd * rate < 0f) {
+                if (err > startDist + 3f) { setFaultLocked("wrong_direction"); return }
+                if (wrongSince[i] < 0) wrongSince[i] = now
+                else if (now - wrongSince[i] > limit) setFaultLocked("wrong_direction")
+            } else wrongSince[i] = -1L
+        }
+        check(0, vYaw, rateYaw, abs(mv.to.yaw - estYaw), mv.startDistYaw)
+        if (fault == null) check(1, vPitch, ratePitch, abs(mv.to.pitch - estPitch), mv.startDistPitch)
+    }
+
+    private fun runCalibrationLocked(cal: AxisCalibrator, now: Long, d: GimbalDriver) {
+        mode = MotionMode.CALIBRATE
+        val pose = if (fbSource == "phone_imu") poseSource?.pose() else null
+        when (val out = cal.step(now, pose)) {
+            is AxisCalibrator.Outcome.Running -> {
+                calibStatus = calibStatus.copy(stage = cal.stage, progress = cal.progress * 0.9f)
+                val k = out.command
+                if (k.zero) stopIfMovingLocked(d)
+                else {
+                    // raw, unscaled command: this is exactly what the calibration measures
+                    d.sendSpeed(k.yaw, k.pitch, k.roll, commandWindowMs)
+                    wasMoving = true
+                }
+            }
+            is AxisCalibrator.Outcome.Done -> {
+                calibrator = null
+                stopIfMovingLocked(d)
+                calibration = out.calibration
+                onCalibrated?.invoke(out.calibration)
+                calibStatus = CalibrationStatus(state = "done", stage = "verify", progress = 0.95f, report = out.axes)
+                // first real check: closed-loop return to where the calibration started
+                val o = cal.origin
+                startMoveLocked(PoseDto(o?.yaw ?: estYaw, o?.pitch ?: estPitch, estRoll), 800, Easing.SMOOTH, verify = true)
+            }
+            is AxisCalibrator.Outcome.Failed -> {
+                calibrator = null
+                stopIfMovingLocked(d)
+                calibStatus = calibStatus.copy(state = "failed", error = out.reason, axis = out.axis?.name?.lowercase(), progress = 0f)
+            }
+        }
+    }
+
     private fun checkStallLocked(now: Long, vYaw: Float, vPitch: Float, d: GimbalDriver) {
-        if (!usingFeedbackLocked()) return
-        val a = d.attitude.value ?: return
+        if (fbSource == "phone_imu" && calibration == null) return  // real speed unknown before calibration
+        val a = freshFeedbackLocked(now)?.first ?: return
         if (abs(vYaw) < 3f && abs(vPitch) < 3f) { stallSince = -1L; return }
         val ref = stallRef
         if (stallSince < 0 || ref == null) { stallSince = now; stallRef = a; return }
@@ -440,7 +743,9 @@ class MotionController(
 
     private fun haltLocked() {
         val wasAuto = move?.deviceAbsolute == true
-        move = null; sequence = null; panorama = null
+        if (move != null) lastMove = MoveResult("stopped", null, move!!.closedLoop)
+        if (calibrator != null) { calibrator = null; calibStatus = calibStatus.copy(state = "failed", error = "stopped") }
+        move = null; sequence = null; panorama = null; rollGoal = null
         joyX = 0f; joyY = 0f
         yawSmoother.reset(); pitchSmoother.reset()
         val d = driver
@@ -454,11 +759,21 @@ class MotionController(
     }
 
     private fun resetMotion() {
-        move = null; sequence = null; panorama = null
+        if (calibrator != null) { calibrator = null; calibStatus = calibStatus.copy(state = "failed", error = "stopped") }
+        move = null; sequence = null; panorama = null; rollGoal = null
         yawSmoother.reset(); pitchSmoother.reset()
         wasMoving = false
         stallSince = -1L
     }
 
     private fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
+
+    companion object {
+        const val TRAJ_GAIN = 1.5f
+        const val SETTLE_TOL = 0.5f
+        const val SETTLE_MIN_DPS = 0.8f
+        const val SETTLE_MAX_DPS = 12f
+        const val SETTLE_TIMEOUT_MS = 3000L
+        const val RUNAWAY_DEG = 12f
+    }
 }
