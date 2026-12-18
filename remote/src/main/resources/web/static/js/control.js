@@ -623,6 +623,14 @@ function tabTracking(body) {
   toggleField(body, t('track.tapSelect'), () => prefs.tapMode === 'track', v => { prefs.tapMode = v ? 'track' : 'focus'; savePrefs(); }, () => false);
   body.append(el('button', { class: 'btn', text: t('track.clear'), onclick: () => run('tracking.clear') }));
   statGrid(body, [['Detektor FPS', () => S.tracking.detectorFps ? S.tracking.detectorFps.toFixed(1) : null], ['Lock', () => S.tracking.locked ? '✓' : '–']]);
+
+  section(body, 'auto.title');
+  toggleField(body, t('auto.motion'), () => !!S.tracking.motionDetect, v => run('motion.detect', { enabled: v, autoRecord: !!S.tracking.motionAutoRecord }), () => !ctl() || !S.stream.available);
+  toggleField(body, t('auto.motionRec'), () => !!S.tracking.motionAutoRecord, v => run('motion.detect', { enabled: true, autoRecord: v }), () => !ctl() || !S.tracking.motionDetect, t('auto.motionRecHint'));
+  chipsField(body, t('auto.timelapse'), [0, 2, 5, 10, 30, 60].map(s => ({ v: s, label: s ? s + ' s' : t('auto.off') })), () => S.tracking.timelapseIntervalSec || 0,
+    v => v ? run('timelapse.start', { intervalSec: v }) : run('timelapse.stop'), () => !ctl());
+  note(body, t('auto.timelapseHint'));
+  statGrid(body, [[t('auto.level'), () => S.tracking.motionDetect ? Math.round((S.tracking.motionLevel || 0) * 100) + '%' : null], [t('auto.shots'), () => S.tracking.timelapseIntervalSec ? String(S.tracking.timelapseShots || 0) : null]]);
 }
 
 function tabStream(body) {

@@ -271,6 +271,13 @@ data class TrackingState(
     val subject: BoxDto? = null,
     val detectorFps: Float = 0f,
     val error: String? = null,
+    /** Frame-difference motion detection (independent of person tracking). */
+    val motionDetect: Boolean = false,
+    val motionAutoRecord: Boolean = false,
+    val motionLevel: Float = 0f,
+    /** Interval photo series; 0 = off. */
+    val timelapseIntervalSec: Int = 0,
+    val timelapseShots: Int = 0,
 )
 
 @Serializable
