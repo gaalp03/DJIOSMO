@@ -1,7 +1,7 @@
 // Lumaia Remote – controller (iPhone / iPad / laptop).
 import { t, applyI18n, setLang, getLang } from './i18n.js';
 import { Connection, store, requireToken, deviceKind, el, icon, toast, confirmModal, fmtDuration, fmtBytes } from './api.js';
-import { RtcReceiver } from './rtc.js';
+import { RtcReceiver, bindNoSignal } from './rtc.js';
 import { Joystick } from './joystick.js';
 import { Overlays, contentRect } from './overlays.js';
 
@@ -80,15 +80,7 @@ conn.addEventListener('message', (e) => {
 conn.addEventListener('rtt', () => { $('sRtt').textContent = conn.rtt != null ? Math.round(conn.rtt) + ' ms' : '–'; });
 conn.connect();
 
-rtc.addEventListener('state', (e) => {
-  const s = e.detail;
-  const ok = s === 'connected';
-  $('nosignal').classList.toggle('hidden', ok && video.videoWidth > 0);
-  $('nosignalSub').textContent = ok ? '' : (s === 'requesting' || s === 'connecting' || s === 'new' ? t('video.connecting') : '');
-});
-rtc.addEventListener('error', (e) => { if (e.detail === 'limit') $('nosignalSub').textContent = 'Max. stream szám elérve / stream limit reached'; });
-video.addEventListener('loadeddata', () => $('nosignal').classList.add('hidden'));
-video.addEventListener('emptied', () => $('nosignal').classList.remove('hidden'));
+bindNoSignal(rtc, video, $('nosignal'), $('nosignalSub'), t);
 rtc.addEventListener('stats', (e) => {
   const st = e.detail;
   $('sFps').textContent = st.fps ? Math.round(st.fps) : '–';

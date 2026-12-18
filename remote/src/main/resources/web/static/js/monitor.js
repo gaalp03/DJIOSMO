@@ -1,7 +1,7 @@
 // Read-only monitor: any number of viewers, never controls the camera.
 import { t, applyI18n } from './i18n.js';
 import { Connection, store, requireToken, deviceKind, fmtDuration } from './api.js';
-import { RtcReceiver } from './rtc.js';
+import { RtcReceiver, bindNoSignal } from './rtc.js';
 import { Overlays } from './overlays.js';
 
 const $ = (id) => document.getElementById(id);
@@ -40,9 +40,7 @@ rtc.addEventListener('stats', (e) => {
   $('sKbps').textContent = st.kbps != null ? (st.kbps / 1000).toFixed(1) : '–';
   $('sBars').className = 'bars q' + (st.quality === 'good' ? 4 : st.quality === 'fair' ? 2 : st.quality === 'poor' ? 1 : 0);
 });
-rtc.addEventListener('state', (e) => { $('nosignalSub').textContent = e.detail === 'connected' ? '' : t('video.connecting'); });
-video.addEventListener('loadeddata', () => $('nosignal').classList.add('hidden'));
-video.addEventListener('emptied', () => $('nosignal').classList.remove('hidden'));
+bindNoSignal(rtc, video, $('nosignal'), $('nosignalSub'), t);
 
 $('btnGrid').addEventListener('click', () => { grid = !grid; store.set('monitorGrid', grid); overlays.set('grid', grid); $('btnGrid').classList.toggle('on', grid); });
 $('btnAudio').addEventListener('click', () => {

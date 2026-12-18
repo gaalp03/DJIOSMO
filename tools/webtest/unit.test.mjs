@@ -10,7 +10,7 @@ globalThis.document = { documentElement: { lang: 'hu' }, querySelectorAll: () =>
 const web = new URL('../../remote/src/main/resources/web/static/js/', import.meta.url);
 const { DICT, t, setLang } = await import(new URL('i18n.js', web));
 const { stickVector } = await import(new URL('joystick.js', web));
-const { enableOpusStereo } = await import(new URL('rtc.js', web));
+const { enableOpusStereo, noSignalView } = await import(new URL('rtc.js', web));
 
 test('hu and en dictionaries have identical keys', () => {
   const hu = Object.keys(DICT.hu).sort(), en = Object.keys(DICT.en).sort();
@@ -63,4 +63,16 @@ test('enableOpusStereo adds stereo params once', () => {
   assert.match(out, /a=fmtp:111 minptime=10;useinbandfec=1;stereo=1;sprop-stereo=1;maxaveragebitrate=128000/);
   assert.equal(enableOpusStereo(out), out);
   assert.equal(enableOpusStereo('v=0\r\n'), 'v=0\r\n');
+});
+
+test('no-signal overlay follows the picture, not the event order', () => {
+  // Safari: audio data first, then "connected" while no video frame is decoded yet → overlay stays…
+  assert.deepEqual(noSignalView('connected', 0), { show: true, connecting: true });
+  // …and disappears as soon as a frame exists, whatever event comes next
+  assert.deepEqual(noSignalView('connected', 1920), { show: false, connecting: false });
+  assert.equal(noSignalView('new', 1080).show, false);
+  // a dropped connection shows it again even though the last frame is still on screen
+  assert.deepEqual(noSignalView('disconnected', 1920), { show: true, connecting: false });
+  assert.equal(noSignalView('failed', 1920).show, true);
+  assert.deepEqual(noSignalView('requesting', 0), { show: true, connecting: true });
 });

@@ -190,3 +190,28 @@ export function enableOpusStereo(sdp) {
   }
   return sdp.replace(m[0], m[0] + '\r\na=fmtp:' + pt + ' stereo=1;sprop-stereo=1;maxaveragebitrate=128000');
 }
+
+/**
+ * Whether the "no video signal" overlay shows. It follows the decoded picture, not the event order:
+ * Safari can deliver the first (audio) data before the "connected" event, while no video frame exists yet.
+ */
+export function noSignalView(rtcState, videoWidth) {
+  const live = videoWidth > 0 && !['failed', 'disconnected', 'closed'].includes(rtcState);
+  return { show: !live, connecting: !live && ['new', 'requesting', 'connecting', 'connected'].includes(rtcState) };
+}
+
+/** Keeps the overlay in step with the picture: media events plus a once-a-second check (stats). */
+export function bindNoSignal(rtc, video, overlay, sub, t) {
+  let state = 'new', note = null;
+  const render = () => {
+    const v = noSignalView(state, video.videoWidth);
+    overlay.classList.toggle('hidden', !v.show);
+    sub.textContent = note ?? (v.connecting ? t('video.connecting') : '');
+  };
+  rtc.addEventListener('state', (e) => { state = e.detail; if (state === 'connected') note = null; render(); });
+  rtc.addEventListener('error', (e) => { if (e.detail === 'limit') { note = t('video.limit'); render(); } });
+  rtc.addEventListener('stats', render);
+  for (const ev of ['loadedmetadata', 'loadeddata', 'resize', 'playing', 'emptied']) video.addEventListener(ev, render);
+  render();
+  return render;
+}
