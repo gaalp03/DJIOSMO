@@ -6,6 +6,7 @@ Jelölések:
 |---|---|
 | ✅ | **Megvalósítva és tesztelve** – automatikus teszt (unit / integrációs / böngészős) igazolja, hardver nélkül tesztelhető részeknél |
 | 🟡 | **Megvalósítva, hardveres tesztre vár** – lefordul, lint-hibamentes, de valódi telefonon / hálózaton még nem futott |
+| 🟢 | **Valódi hardveren igazolva** – a tulajdonos tesztjén ténylegesen működött (dátummal, riport alapján) |
 | 🧪 | **Kísérleti** – nem hivatalos vagy nem igazolt alapokra épül; csak ellenőrzés után használható |
 | ⛔ | **Nem támogatott** – technikailag nem lehetséges ismert/dokumentált módon |
 | ❌ | **Nincs megvalósítva** |
@@ -14,7 +15,9 @@ Ami ténylegesen lefutott ebben a környezetben: mindkét APK debug buildje; And
 JVM unit tesztek (core 36, remote 11, obs 3, streaming 2 – mind zöld); webes unit tesztek (6/6);
 Playwright smoke teszt a valódi szerverrel (párosítás PIN-nel, iPhone 13 fekvő és iPad Pro nézet, minden beállításfül,
 monitor/hálózati/óra oldal, OBS-vevő WebSocket, rossz OBS-kulcs → 403, token nélkül → 401), OBS nélküli build.
-**Telefonon, gimbalon, Safarin, OBS-ben és valódi Wi-Fi-n még semmi nem futott.**
+**Valódi hardveren eddig** (Galaxy S21 FE, Android 15, Osmo Mobile SE): a Lumaia Remote 1.0.0 elindult, az előnézet
+torzult (ezt javítja az 1.1.0); a gimbal-diagnosztika 2026-12-18-án sikeres volt (🟢 sorok lent).
+A fő app gimbal-vezérlése, a Safari-vezérlés, az OBS és a stream valódi hálózaton még nincs igazolva.
 
 ## Architektúra és biztonság
 
@@ -88,15 +91,15 @@ monitor/hálózati/óra oldal, OBS-vevő WebSocket, rossz OBS-kulcs → 403, tok
 
 | Funkció | Állapot | Megjegyzés |
 |---|---|---|
-| Bluetooth diagnosztikai APK (keresés, GATT, értékelés, napló export) | 🟡 | |
-| Csak-olvasó kapu: élesítésig egyetlen parancskeret sem megy a gimbalnak; ARM csak érvényes CRC-jű keretek után | ✅ / 🟡 | kapu-logika unit tesztelve (`WriteGateTest`); valós gimbalon még nem futott |
-| Dokumentált motorparancsok tesztje a diagnosztikában | 🧪 | nem hivatalos protokoll |
-| Motorvezérlés OM SE-n | 🧪 | **nem igazolt** – a diagnosztika dönti el |
+| Bluetooth diagnosztikai APK (keresés, GATT, értékelés, napló export) | 🟢 | OM SE-n futott 2026-12-18: FFF0/FFF4/FFF5 megvan, 4093 keret, 0 CRC-hiba, gimbal akku kiolvasva (92 %) |
+| Csak-olvasó kapu: élesítésig egyetlen parancskeret sem megy a gimbalnak; ARM csak érvényes CRC-jű keretek után | ✅ / 🟢 | unit tesztelve (`WriteGateTest`); valódi gimbalon élesítés előtt 0 mozgáskeret ment ki, a 4 stop-kérést a kapu visszatartotta |
+| Dokumentált motorparancsok tesztje a diagnosztikában | 🟢 / 🧪 | sebességparancs (set 0x04, id 0x0C) mozgatta a gimbalt; nem hivatalos protokoll |
+| Motorvezérlés OM SE-n | 🟢 / 🧪 | a diagnosztikában igazolva (2026-12-18): yaw +30 °/s jó irányba mozgott (rögzített megfigyelés), a többi irányra külön megfigyelés nincs; a sebesség-skála (10 egység/°/s) nincs lemérve; a fő appból még nem tesztelt |
 | Analóg joystick, változtatható sebesség, érzékenység, expo, holtjáték, invertálás | ✅ / 🧪 | logika unit tesztelve; a valós mozgás kísérleti |
 | Sima gyorsítás/lassítás, határok, watchdog, vészleállító, elakadás-érzékelés | ✅ / 🧪 | unit tesztelve |
 | Középre, presetek 1–8 sima átmenettel, A-B mozgás, szekvenciák, lassú panoráma | ✅ / 🧪 | |
 | Horizont-korrekció (roll) | 🧪 | relatív roll parancs, élesítve és tétlen állapotban |
-| Szögvisszajelzés | 🧪 | csak a tulajdonos ellenőrzése után |
+| Szögvisszajelzés | 🧪 | csak a tulajdonos ellenőrzése után; a Diag 1.0.0 a tengelyeket felcserélt címkével mutatta (yaw/pitch/roll), 1.0.1-ben javítva – az ellenőrzést 1.0.1-gyel kell elvégezni |
 | Portré/fekvő váltás a gimbalon | ⛔ | nincs dokumentált parancs |
 | Gyári ActiveTrack / gesztusvezérlés távolról | ⛔ | |
 | Szimulált mozgás valódi motor helyett | – | szándékosan **nincs**; motor nélkül a joystick csak a jelzett digitális PTZ-t mozgatja |

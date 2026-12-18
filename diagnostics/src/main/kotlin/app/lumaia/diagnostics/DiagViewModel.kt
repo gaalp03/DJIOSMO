@@ -47,7 +47,7 @@ class DiagViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { driver.link.collect { if (it != GimbalLink.CONNECTED) disarm("link $it") } }
     }
 
-    fun connect(address: String) { scanner.stop(); driver.connect(address) }
+    fun connect(address: String) { scanner.stop(); disarm("connect"); driver.connect(address) }
     fun disconnect() { disarm("disconnect"); driver.disconnect() }
 
     /** The motor test unlocks only after the read-only phase proved the framing: valid DUML frames received. */
@@ -167,5 +167,5 @@ class DiagViewModel(app: Application) : AndroidViewModel(app) {
 }
 
 object BuildInfo {
-    fun text() = "device=${Build.MANUFACTURER} ${Build.MODEL} android=${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) app=1.0.0"
+    fun text() = "device=${Build.MANUFACTURER} ${Build.MODEL} android=${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) app=${BuildConfig.VERSION_NAME}"
 }

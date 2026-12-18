@@ -7,8 +7,8 @@ Az egész kb. 45–60 perc. A sorrend fontos: először **csak olvasó** Bluetoo
 
 | Fájl | Mire való | Közvetlen letöltés |
 |---|---|---|
-| `Lumaia-Diagnostics-v1.0.0.apk` (~27 MB) | gimbal Bluetooth vizsgálat, csak olvasás → kísérleti motorteszt | [letöltés](https://github.com/gaalp03/DJIOSMO/releases/download/v1.1.0-hwtest.2/Lumaia-Diagnostics-v1.0.0.apk) |
-| `Lumaia-Remote-v1.1.0.apk` (~71 MB) | a fő app: kamera, felvétel, stream, távirányítás, gimbal | [letöltés](https://github.com/gaalp03/DJIOSMO/releases/download/v1.1.0-hwtest.2/Lumaia-Remote-v1.1.0.apk) |
+| `Lumaia-Diagnostics-v1.0.1.apk` (~27 MB) | gimbal Bluetooth vizsgálat, csak olvasás → kísérleti motorteszt | [letöltés](https://github.com/gaalp03/DJIOSMO/releases/download/v1.1.1-hwtest.3/Lumaia-Diagnostics-v1.0.1.apk) |
+| `Lumaia-Remote-v1.1.1.apk` (~71 MB) | a fő app: kamera, felvétel, stream, távirányítás, gimbal | [letöltés](https://github.com/gaalp03/DJIOSMO/releases/download/v1.1.1-hwtest.3/Lumaia-Remote-v1.1.1.apk) |
 
 Release oldal: <https://github.com/gaalp03/DJIOSMO/releases/tag/v1.0.0-hwtest.1>
 
@@ -46,7 +46,7 @@ Release oldal: <https://github.com/gaalp03/DJIOSMO/releases/tag/v1.0.0-hwtest.1>
 4. Ha a **Play Protect** szól („ismeretlen alkalmazás”): *További részletek → Telepítés mindenképp*.
 5. Ugyanez a másik APK-val.
 
-> Ezek teszt (debug) buildek. A fájlnév mindig tartalmazza a verziót (pl. `Lumaia-Remote-v1.1.0.apk`).
+> Ezek teszt (debug) buildek. A fájlnév mindig tartalmazza a verziót (pl. `Lumaia-Remote-v1.1.1.apk`).
 > Az új verziót egyszerűen telepítsd rá a régire, nem kell törölni: a beállítások és a párosítások megmaradnak.
 > Minden kiadás ugyanazzal a kulccsal van aláírva (`signing/README.md`). Ha mégis „ütközik / nincs telepítve”
 > hibát kapsz, az APK nem innen, hanem más kulccsal készült: csak ilyenkor töröld a régit (a párosítás is elvész).
@@ -128,7 +128,8 @@ Rángatás, zaj vagy magától induló mozgás esetén: **STOP**, szükség eset
 1. A Diag appot zárd be teljesen (egyszerre csak egy app csatlakozhat).
 2. Lumaia Remote → *Gimbal* → *Keresés* → *Csatlakozás*. Az *ARM* gomb csak akkor aktív, ha a gimbal már érvényes kereteket küldött.
 3. *Hangolás*: ugyanazt a sebesség-egységet állítsd be, mint a diagnosztikában. Ha a szögek egyeztek, pipáld:
-   „A szöghelyzet-visszajelzést ellenőriztem a diagnosztikában”.
+   „A szöghelyzet-visszajelzést ellenőriztem a diagnosztikában”. Ezt csak a **Diag 1.0.1**-es (vagy újabb) ellenőrzés
+   alapján pipáld: az 1.0.0 a yaw/pitch/roll értékeket felcserélt címkével mutatta.
 4. **ARM** → iPhone-on finoman a joystickkal. Próbáld ki a webes **STOP**-ot is.
 5. Zárd be a Safari fület mozgás közben → a gimbalnak magától meg kell állnia (watchdog).
 

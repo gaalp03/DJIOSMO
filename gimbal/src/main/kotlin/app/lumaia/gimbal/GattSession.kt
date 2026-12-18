@@ -79,9 +79,20 @@ class GattSession(private val context: Context, private val log: BleLog) {
     fun release() { disconnect(); handler.post { thread.quitSafely() } }
 
     private var wantedMtu = 185
+    /** Android 15 reported onMtuChanged twice per link; a second discoverServices() doubled the service list. */
+    private var discoveryStarted = false
+    private val discoveryFallback = Runnable { gatt?.let { startDiscovery(it) } }
+
+    private fun startDiscovery(g: BluetoothGatt) {
+        handler.removeCallbacks(discoveryFallback)
+        if (discoveryStarted || g !== gatt || _state.value != State.DISCOVERING) return
+        discoveryStarted = true
+        if (!g.discoverServices()) { log.e("discoverServices failed to start"); _state.value = State.FAILED }
+    }
 
     private fun closeLocked() {
-        handler.removeCallbacks(timeout)
+        handler.removeCallbacks(timeout); handler.removeCallbacks(discoveryFallback)
+        discoveryStarted = false
         queue.clear(); busy = null
         gatt?.let { g -> runCatching { g.disconnect() }; runCatching { g.close() } }
         gatt = null
@@ -148,7 +159,8 @@ class GattSession(private val context: Context, private val log: BleLog) {
                 log.i("connected (status $status), requesting MTU $wantedMtu")
                 _state.value = State.DISCOVERING
                 g.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH)
-                if (!g.requestMtu(wantedMtu)) g.discoverServices()
+                discoveryStarted = false
+                if (g.requestMtu(wantedMtu)) handler.postDelayed(discoveryFallback, 1500) else startDiscovery(g)
             } else {
                 log.w("disconnected (status $status, state $newState)")
                 closeLocked()
@@ -157,12 +169,15 @@ class GattSession(private val context: Context, private val log: BleLog) {
         }
 
         override fun onMtuChanged(g: BluetoothGatt, newMtu: Int, status: Int) {
+            if (g !== gatt) return
             if (status == BluetoothGatt.GATT_SUCCESS) mtu = newMtu
+            if (discoveryStarted) return   // repeated MTU callback of the same link
             log.i("MTU $newMtu (status $status)")
-            if (_state.value == State.DISCOVERING) g.discoverServices()
+            startDiscovery(g)
         }
 
         override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
+            if (g !== gatt || _state.value != State.DISCOVERING) return
             log.i("services discovered (status $status): ${g.services.size}")
             _state.value = if (status == BluetoothGatt.GATT_SUCCESS) State.READY else State.FAILED
         }

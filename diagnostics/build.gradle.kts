@@ -13,8 +13,8 @@ android {
         applicationId = "app.lumaia.diagnostics"
         minSdk = 29
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
         if (providers.gradleProperty("lumaia.allAbis").orNull != "true") ndk { abiFilters += listOf("arm64-v8a") }
     }
     androidResources { localeFilters += listOf("hu", "en") }
@@ -22,7 +22,7 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
     buildTypes { release { isMinifyEnabled = false } }
     // One stable key for every build, so a new version installs over the old one (signing/README.md).
     signingConfigs.getByName("debug") {

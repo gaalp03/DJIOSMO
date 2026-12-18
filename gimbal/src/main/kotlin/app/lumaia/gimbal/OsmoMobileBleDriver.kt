@@ -102,6 +102,7 @@ class OsmoMobileBleDriver(
     private val parser = DumlStreamParser()
     private var reconnects = 0
     @Volatile private var userDisconnect = false
+    @Volatile private var connectStartedMs = 0L
 
     init {
         scope.launch {
@@ -122,6 +123,12 @@ class OsmoMobileBleDriver(
     }
 
     fun connect(address: String) {
+        motionAllowed = false
+        val st = session.state.value
+        val busy = st == GattSession.State.READY || st == GattSession.State.DISCOVERING ||
+            (st == GattSession.State.CONNECTING && System.currentTimeMillis() - connectStartedMs < 10_000)
+        if (address == this.address && busy) { log.i("already connected/connecting to $address – request ignored"); return }
+        connectStartedMs = System.currentTimeMillis()
         userDisconnect = false; reconnects = 0
         this.address = address
         _message.value = null
@@ -176,8 +183,7 @@ class OsmoMobileBleDriver(
         for (p in packets) {
             if (!p.crcOk) continue
             OsmoMobileProtocol.parseBattery(p)?.let { _battery.value = it }
-            OsmoMobileProtocol.parseAttitudeCandidate(p)?.let { (pitch, roll, yaw) ->
-                val a = Attitude(yaw, pitch, roll, System.currentTimeMillis())
+            OsmoMobileProtocol.parseAttitudeCandidate(p, System.currentTimeMillis())?.let { a ->
                 _candidateAttitude.value = a
                 if (tuning.attitudeVerified) _attitude.value = a
             }

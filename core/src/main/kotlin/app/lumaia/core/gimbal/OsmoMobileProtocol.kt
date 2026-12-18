@@ -1,5 +1,7 @@
 package app.lumaia.core.gimbal
 
+import app.lumaia.core.motion.Attitude
+
 /**
  * Osmo Mobile BLE command frames – EXPERIMENTAL.
  *
@@ -82,12 +84,10 @@ object OsmoMobileProtocol {
      * (pitch, roll, yaw). The diagnostic app only displays this so the owner can check whether the
      * numbers follow the real gimbal; the motion engine uses it only after explicit verification.
      */
-    fun parseAttitudeCandidate(p: DumlPacket): Triple<Float, Float, Float>? {
+    fun parseAttitudeCandidate(p: DumlPacket, timestampMs: Long = 0L): Attitude? {
         if (p.cmdSet != CMD_SET_GIMBAL || p.cmdId != 0x05 || p.payload.size < 6) return null
         fun s16(i: Int) = ((p.payload[i].toInt() and 0xFF) or (p.payload[i + 1].toInt() shl 8)).toShort().toInt()
-        val pitch = s16(0) / 10f
-        val roll = s16(2) / 10f
-        val yaw = s16(4) / 10f
-        return Triple(yaw, pitch, roll)
+        // named fields on purpose: a positional result was once destructured with the axes swapped
+        return Attitude(yaw = s16(4) / 10f, pitch = s16(0) / 10f, roll = s16(2) / 10f, timestampMs = timestampMs)
     }
 }

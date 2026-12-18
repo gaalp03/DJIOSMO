@@ -77,8 +77,30 @@ class DumlTest {
         assertEquals(87, battery!!.level)
         assertTrue(battery.charging)
         val att = OsmoMobileProtocol.parseAttitudeCandidate(out[1])!!
-        assertEquals(1.0f, att.second, 0.001f)
-        assertEquals(-2.5f, att.first, 0.001f)
+        assertEquals(1.0f, att.pitch, 0.001f)
+        assertEquals(-2.5f, att.yaw, 0.001f)
+    }
+
+    @Test fun attitudeCandidateKeepsAxesFromRealOsmoMobileSeFrame() {
+        // 0x04:0x05 payload start captured from an Osmo Mobile SE (owner's diagnostic report, 2026-12-18).
+        // The decode is still a hypothesis; this pins which field lands on which axis.
+        val p = DumlStreamParser().feed(Duml.build(0x04, 0x02, 54959, 0, 0x04, 0x05,
+            hexToBytes("15 f9 00 00 b6 ff 04 00 d0 fb 20 01"))).single()
+        val a = OsmoMobileProtocol.parseAttitudeCandidate(p, 42L)!!
+        assertEquals(-177.1f, a.pitch, 0.001f)
+        assertEquals(0.0f, a.roll, 0.001f)
+        assertEquals(-7.4f, a.yaw, 0.001f)
+        assertEquals(42L, a.timestampMs)
+    }
+
+    @Test fun speedFrameMatchesTheOneThatMovedTheGimbal() {
+        // Yaw +30 °/s at 10 units per °/s, 0.3 s window: the owner saw this exact frame turn an
+        // Osmo Mobile SE in the right direction (diagnostic report, 2026-12-18).
+        assertEquals("55 15 04 a9 02 04 01 00 00 04 0c 2c 01 00 00 00 00 80 03 aa cf",
+            OsmoMobileProtocol.rotateFrame(300, 0, 0, RotationMode.SPEED, 3).toHex())
+        // pitch +10 °/s: sent in the same test; its movement was not recorded separately
+        assertEquals("55 15 04 a9 02 04 01 00 00 04 0c 00 00 00 00 64 00 80 03 e5 36",
+            OsmoMobileProtocol.rotateFrame(0, 0, 100, RotationMode.SPEED, 3).toHex())
     }
 
     @Test fun chunkingRespectsMtu() {

@@ -421,7 +421,7 @@ class LumaiaSystem(private val ctx: Context) : RemoteBackend {
             FeatureStatus("stream.webrtc", if (webrtc != null) "implemented" else "unavailable", streamError ?: hw),
             FeatureStatus("stream.srt_rtsp", "not_implemented", "WebRTC + OBS Browser Source is used instead"),
             FeatureStatus("audio.stream", "experimental", "shared microphone capture injected into WebRTC; $hw"),
-            FeatureStatus("gimbal.osmo_ble", "experimental", "unofficial protocol, not verified on Osmo Mobile SE"),
+            FeatureStatus("gimbal.osmo_ble", "experimental", "unofficial protocol; speed command moved an Osmo Mobile SE in the owner's diagnostic test (2026-12-18), not yet tested from this app"),
             FeatureStatus("gimbal.attitude", if (osmo.tuning.attitudeVerified) "experimental" else "unsupported", if (osmo.tuning.attitudeVerified) "verified by owner" else "decode not verified"),
             FeatureStatus("gimbal.horizon", "experimental", "relative roll command; $hw"),
             FeatureStatus("gimbal.orientation_switch", "unsupported", "no documented command"),
