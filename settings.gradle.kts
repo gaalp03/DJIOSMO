@@ -8,6 +8,7 @@
 //   :streaming  Android     – WebRTC engine (low latency video/audio to browsers)
 //   :gimbal     Android     – BLE gimbal drivers + diagnostics
 //   :tracking   Android     – on-device person/face detection (MediaPipe)
+//   :uikit      Android     – shared Compose theme and controls
 //   :app        Android app – Lumaia Remote
 //   :diagnostics Android app – standalone gimbal BLE diagnostic APK
 //
@@ -37,5 +38,5 @@ val jvmOnly = providers.gradleProperty("lumaia.jvmOnly").orNull == "true"
 
 include(":core", ":remote", ":obs")
 if (!jvmOnly) {
-    include(":camera", ":streaming", ":gimbal", ":tracking", ":app", ":diagnostics")
+    include(":uikit", ":camera", ":streaming", ":gimbal", ":tracking", ":app", ":diagnostics")
 }

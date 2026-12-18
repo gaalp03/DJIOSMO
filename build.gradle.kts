@@ -12,7 +12,7 @@ buildscript {
         classpath("org.jetbrains.kotlin:kotlin-serialization:$kotlinVersion")
         classpath("org.jetbrains.kotlin:compose-compiler-gradle-plugin:$kotlinVersion")
         if (!jvmOnly) {
-            classpath("com.android.tools.build:gradle:8.13.0")
+            classpath("com.android.tools.build:gradle:8.13.2")
         }
     }
 }
