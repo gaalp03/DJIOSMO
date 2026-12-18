@@ -2,8 +2,13 @@ package app.lumaia.server
 
 import app.lumaia.core.api.InMemoryKeyValueStore
 import app.lumaia.core.api.KeyValueStore
+import app.lumaia.core.model.CameraState
+import app.lumaia.core.model.DeviceState
 import app.lumaia.core.model.GimbalState
+import app.lumaia.core.model.LensCapabilities
+import app.lumaia.core.model.LensInfo
 import app.lumaia.core.model.SystemState
+import app.lumaia.core.model.TrackingState
 import java.io.File
 import java.net.URL
 import java.net.URLClassLoader
@@ -26,6 +31,16 @@ fun main(args: Array<String>) {
     val idle = GimbalState(driverId = "osmo_ble_experimental", driverName = "DJI Osmo Mobile – BLE (experimental)",
         experimental = true, link = "disconnected")
     backend.state.value = SystemState(gimbal = idle)
+    if ("--demo" in args) {
+        // UI screenshots only: plausible values so every element has something to show (stand-in, no hardware)
+        backend.state.value = SystemState(
+            camera = CameraState(lenses = listOf(LensInfo("0", "back", "multi", 5.4f, 66f, true), LensInfo("1", "front", "front", 2.7f, 80f)),
+                lensId = "0", zoom = 1.4f, caps = LensCapabilities("0", zoomMin = 0.5f, zoomMax = 10f, lensStops = listOf(0.5f, 1f, 3f))),
+            device = DeviceState(batteryPct = 78, batteryMinutesLeft = 192, batteryEstimate = "level", batteryTempC = 36f),
+            gimbal = idle.copy(link = "connected", deviceName = "OM SE", battery = 64, charging = false, batteryMinutesLeft = 285),
+            tracking = TrackingState(available = true, enabled = true, status = "locked", detectorFps = 14.6f, detectMs = 23f),
+        )
+    }
     thread(isDaemon = true, name = "dev-gimbal") {
         var seen = 0
         while (true) {

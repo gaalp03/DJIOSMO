@@ -46,11 +46,15 @@ class GeometryTrackingTest {
         val selId = t.selectedId
         t.update(listOf(Detection(a, 0.9f, "person"), Detection(b.copy(left = 0.62f, right = 0.82f), 0.9f, "person")), 100)
         assertEquals(selId, t.selectedId)
-        // occluded for a while
-        t.update(listOf(Detection(a, 0.9f, "person")), 1000)
+        // short miss: the selected subject coasts and stays selected
+        t.update(listOf(Detection(a, 0.9f, "person")), 600)
+        assertEquals(selId, t.selectedId)
+        // occluded for longer: lost, the tracker is searching for it
+        t.update(listOf(Detection(a, 0.9f, "person")), 1400)
         assertNull(t.selectedId)
-        // reappears close by -> re-acquired
-        t.update(listOf(Detection(a, 0.9f, "person"), Detection(NRect(0.64f, 0.2f, 0.84f, 0.8f), 0.8f, "person")), 1500)
+        assertTrue(t.searching)
+        // reappears close by -> re-acquired (and not the bystander on the left)
+        t.update(listOf(Detection(a, 0.9f, "person"), Detection(NRect(0.64f, 0.2f, 0.84f, 0.8f), 0.8f, "person")), 1800)
         assertNotNull(t.selectedId)
         assertTrue(t.selected()!!.box.cx > 0.6f)
     }

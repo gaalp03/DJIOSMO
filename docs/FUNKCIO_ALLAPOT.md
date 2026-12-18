@@ -41,6 +41,7 @@ A fő app gimbal-vezérlése, a Safari-vezérlés, az OBS és a stream valódi h
 | Képességek dinamikus lekérdezése, nem támogatott opciók letiltása | 🟡 | |
 | Objektívválasztás (hátsó/elülső/fizikai) | 🟡 | felvétel közben zárolva |
 | Optikai/digitális zoom, sima zoom, joystickos zoom | 🟡 | `CONTROL_ZOOM_RATIO` vagy crop |
+| Lencseválasztó a böngészőben (pl. 0.5× / 1× / 3× + Elöl) | 🟡 | 1.1.4; a gombok a telefon valós kamera-adataiból jönnek (fizikai lencsék látószöge, ill. 1 alatti zoomtartomány = ultraszéles). Ami nincs, nem jelenik meg. S21 FE-n még nem ellenőrizve |
 | Koppintásos fókusz, kézi fókusz, AF-zár | 🟡 | |
 | EV, ISO/záridő (kézi expozíció), AE-zár | 🟡 | |
 | Fehéregyensúly módok, AWB-zár | 🟡 | |
@@ -54,6 +55,8 @@ A fő app gimbal-vezérlése, a Safari-vezérlés, az OBS és a stream valódi h
 | Mikrofonválasztás, forrás (camcorder/mic/unprocessed), hangszintmérő | 🟡 | |
 | Hangfigyelés a vezérlőn (stream hang) | 🧪 | közös mikrofonhang becsatolása a WebRTC-be |
 | Felvételi idő, tárhely, hátralévő percek, akku, hőmérséklet, hőállapot | 🟡 | |
+| Telefon akku % + becsült hátralévő idő a böngészőben | 🟡 | 1.1.4; a mért fogyásból (pár perc mérés után), előtte az áramfelvételből, ha a telefon hihető adatot ad; töltés közben az Android saját „feltöltésig” becslése. Nincs adat → nem mutat számot |
+| Gimbal akku % + becsült idő a böngészőben | 🟡 | 1.1.4; a gimbal által küldött szintből (OM SE-n 92 %-ot olvasott ki), az idő a mért fogyásból, kb. 10+ perc után |
 | Képernyő ébren tartása, sötét mód | 🟡 | |
 | Kamerabeállítások mentése/visszaállítása | 🟡 | automatikus, indításkor visszatölt |
 | Torzításmentes előnézet (1.1.0 javítás) | ✅ / 🟡 | Ok: a Camera2 a SurfaceTexture transzformációjába beleteszi a szenzor-forgatást, mi pedig még egyszer forgattunk → 90°-kal elforgatott, megnyúlt kép (előnézet és stream). Most ezt visszacsináljuk, ahogy a WebRTC saját kamerakódja is. A képarány-, forgatás- és FIT/FILL-matek unit-tesztelt; a telefonon még nem futott – ellenőrzés: *Beállítások → Kijelző* sor |
@@ -109,10 +112,12 @@ A fő app gimbal-vezérlése, a Safari-vezérlés, az OBS és a stream valódi h
 
 | Funkció | Állapot | Megjegyzés |
 |---|---|---|
-| Személy/arc detektálás az eszközön (MediaPipe) | 🟡 | modellek az APK-ban, internet nélkül |
-| Koppintásos kijelölés, újra-befogás, aranymetszés/harmadolás, érzékenység | ✅ / 🟡 | tracker és kompozíció logika unit tesztelve |
-| Digitális követés (stream-kivágás, egyértelműen jelölve) | 🟡 | |
-| Fizikai követés (gimbal motor) | 🧪 | csak ellenőrzött, élesített gimballal |
+| Személy/arc detektálás az eszközön (MediaPipe) | 🟡 | modellek az APK-ban, internet nélkül; 1.1.4-től ~15 detektálás/s, 640 px-es elemző kép, a konverzió külön szálon |
+| Távoli alany: detektálás az alany körüli kivágáson (ROI) | 🟡 | 1.1.4; a beépített modellel PC-n mérve: a képmagasság 10 %-ánál kisebb embert a teljes képen 0 %-ban, kivágással 100 %-ban találta meg (7 %-nál is); telefonon még nem mérve |
+| Koppintásos kijelölés, újra-befogás, harmadolás, érzékenység | ✅ / 🟡 | 1.1.4: simított dobozok, színalapú azonosítás (keresztező emberek nem cserélődnek), elvesztés után csak hasonló kinézetű alanyt fog be újra, a mellette álló embert nem; unit tesztelve |
+| Digitális követés (stream-kivágás, egyértelműen jelölve) | 🟡 | 1.1.4: tartási zóna + csillapított, gyorsulás-korlátos mozgás, mozgásirányba előretartás. Szimulációban (zajos detektálás, 10 % kimaradás) álló alanynál a kép ide-oda billegése ~0-ra esett, a legnagyobb gyorsulás 6,5× kisebb; telefonon még nem tesztelve |
+| Követési állapot a böngészőben (rögzítve / keresés / elveszett) | 🟡 | 1.1.4, a videó tetején |
+| Fizikai követés (gimbal motor) | 🧪 | csak ellenőrzött, élesített gimballal; 1.1.4: tartási zóna és késleltetés-kompenzáció, hardveren nem tesztelve |
 | Mozgásérzékelés, mozgásra felvétel | 🟡 | |
 | Timelapse | 🟡 | időközös fotósorozat (nem videó-timelapse) |
 | Bluetooth gamepad | 🟡 | a böngésző Gamepad API-ján (laptop/iPad) |

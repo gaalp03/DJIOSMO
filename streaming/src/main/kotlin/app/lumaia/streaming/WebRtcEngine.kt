@@ -51,8 +51,15 @@ import org.webrtc.VideoSource
 import org.webrtc.VideoTrack
 import org.webrtc.audio.JavaAudioDeviceModule
 
-/** Receives sampled, downscaled frames for on-device analysis (tracking). */
-fun interface AnalysisSink { fun onAnalysisFrame(bitmap: Bitmap, rotation: Int, timestampNs: Long) }
+/**
+ * Receives sampled, downscaled frames for on-device analysis (tracking). [wantsFrame] is asked on
+ * the camera thread before any copy is made, so a busy or disabled analyser costs nothing.
+ */
+interface AnalysisSink {
+    fun wantsFrame(): Boolean = true
+    /** [bitmap] is sensor-oriented; [rotation] is the clockwise upright rotation; [arrivalMs] elapsedRealtime. */
+    fun onAnalysisFrame(bitmap: Bitmap, rotation: Int, arrivalMs: Long)
+}
 
 /** Sensor orientation (degrees) and facing of the active lens. */
 data class LensOrientation(val sensor: Int, val front: Boolean)
@@ -93,7 +100,11 @@ class WebRtcEngine(
     @Volatile var lensProvider: () -> LensOrientation = { LensOrientation(90, false) }
     @Volatile var eptz: EptzState = EptzState()
     @Volatile var analysisSink: AnalysisSink? = null
-    @Volatile var analysisIntervalMs = 100L
+    @Volatile var analysisIntervalMs = 66L
+    /** Long side of the analysis frames: room for region-of-interest detection of distant subjects. */
+    @Volatile var analysisLongSide = 640
+    private val analysisExec = Executors.newSingleThreadExecutor { Thread(it, "lumaia-analysis").apply { priority = Thread.NORM_PRIORITY - 1 } }
+    private val analysisBusy = java.util.concurrent.atomic.AtomicBoolean(false)
     @Volatile var userMaxKbps = 8000
         set(v) { field = v.coerceIn(1000, 25000); worker.execute { sessions.values.forEach { it.applyProfile() } } }
     @Volatile var defaultProfile = StreamProfile.BALANCED
@@ -206,14 +217,27 @@ class WebRtcEngine(
 
         val sink = analysisSink ?: return
         if ((now - lastAnalysis) / 1_000_000 < analysisIntervalMs) return
+        if (analysisBusy.get() || !sink.wantsFrame()) return
         lastAnalysis = now
-        val small = buf.cropAndScale(0, 0, buf.width, buf.height, 320, 180)
-        val i420 = small.toI420()
+        val arrivalMs = android.os.SystemClock.elapsedRealtime()
+        // aspect-correct downscale (the camera may deliver 4:3 as well as 16:9)
+        val long = analysisLongSide
+        val (aw, ah) = if (buf.width >= buf.height) long to ((long.toLong() * buf.height / buf.width).toInt() and 1.inv())
+            else ((long.toLong() * buf.width / buf.height).toInt() and 1.inv()) to long
+        val small = buf.cropAndScale(0, 0, buf.width, buf.height, aw, ah)
+        val i420 = small.toI420()   // GPU read-back must happen on this (camera/GL) thread
         small.release()
-        if (i420 != null) {
-            val bmp = try { I420Bitmap.convert(i420) } finally { i420.release() }
-            runCatching { sink.onAnalysisFrame(bmp, rotation, timestampNs) }
-        }
+        if (i420 == null) return
+        analysisBusy.set(true)
+        // the colour conversion runs off the camera thread so the stream never waits for it
+        try {
+            analysisExec.execute {
+                try {
+                    val bmp = try { I420Bitmap.convert(i420) } finally { i420.release() }
+                    runCatching { sink.onAnalysisFrame(bmp, rotation, arrivalMs) }
+                } finally { analysisBusy.set(false) }
+            }
+        } catch (t: java.util.concurrent.RejectedExecutionException) { i420.release(); analysisBusy.set(false) }
     }
 
     fun addLocalSink(sink: VideoSink) = videoTrack.addSink(sink)
@@ -246,6 +270,7 @@ class WebRtcEngine(
             runCatching { eglBase.release() }
         }
         audioEngine?.removeSink(injector)
+        analysisExec.shutdown()
         worker.shutdown()
     }
 

@@ -37,7 +37,8 @@
     </div>
     <div class="spacer"></div>
     <div class="tb-group">
-      <span class="tb-item" id="sBattWrap"><svg class="i sm"><use href="/static/img/icons.svg#battery"/></svg><b class="num" id="sBatt">–</b></span>
+      <span class="tb-item" id="sBattWrap"><svg class="i sm"><use href="/static/img/icons.svg#battery"/></svg><b class="num" id="sBatt">–</b><small class="num rt" id="sBattMin"></small></span>
+      <span class="tb-item opt hidden" id="gBattWrap"><svg class="i sm"><use href="/static/img/icons.svg#gimbal"/></svg><b class="num" id="gBatt">–</b><small class="num rt" id="gBattMin"></small></span>
       <span class="tb-item opt" id="sTempWrap"><svg class="i sm"><use href="/static/img/icons.svg#temp"/></svg><b class="num" id="sTemp">–</b></span>
       <span class="tb-item opt"><svg class="i sm"><use href="/static/img/icons.svg#sd"/></svg><b class="num" id="sStore">–</b></span>
     </div>
@@ -57,12 +58,14 @@
     <canvas id="overlay"></canvas>
     <div id="tapLayer"></div>
     <div id="nosignal"><div class="big" data-i18n="video.none">Nincs videojel</div><div class="muted" id="nosignalSub"></div></div>
+    <div id="trkBadge" class="hidden"><span class="dot"></span><span id="trkText"></span></div>
+    <div id="lensPills" class="hidden"></div>
   </main>
 
   <div id="rightCol"><div id="rightSlot"></div></div>
 
   <div id="gimbalChip">
-    <span class="dot" id="gDot"></span><span id="gText">–</span>
+    <span class="dot" id="gDot"></span><span id="gText">–</span><small class="chip-batt" id="gChipBatt"></small>
     <button id="connBtn" class="hidden" data-i18n="gimbal.connect">Csatlakoztatás</button>
     <button id="armBtn" data-i18n="gimbal.arm">Élesítés</button>
   </div>

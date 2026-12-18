@@ -7,16 +7,16 @@ Az egész kb. 45–60 perc. A sorrend fontos: először **csak olvasó** Bluetoo
 
 | Fájl | Mire való | Közvetlen letöltés |
 |---|---|---|
-| `Lumaia-Diagnostics-v1.0.1.apk` (~27 MB) | gimbal Bluetooth vizsgálat, csak olvasás → kísérleti motorteszt | [letöltés](https://github.com/gaalp03/DJIOSMO/releases/download/v1.1.3-hwtest.5/Lumaia-Diagnostics-v1.0.1.apk) |
-| `Lumaia-Remote-v1.1.3.apk` (~71 MB) | a fő app: kamera, felvétel, stream, távirányítás, gimbal | [letöltés](https://github.com/gaalp03/DJIOSMO/releases/download/v1.1.3-hwtest.5/Lumaia-Remote-v1.1.3.apk) |
+| `Lumaia-Diagnostics-v1.0.1.apk` (~27 MB) | gimbal Bluetooth vizsgálat, csak olvasás → kísérleti motorteszt | [letöltés](https://github.com/gaalp03/DJIOSMO/releases/download/v1.1.4-hwtest.6/Lumaia-Diagnostics-v1.0.1.apk) |
+| `Lumaia-Remote-v1.1.4.apk` (~71 MB) | a fő app: kamera, felvétel, stream, távirányítás, gimbal | [letöltés](https://github.com/gaalp03/DJIOSMO/releases/download/v1.1.4-hwtest.6/Lumaia-Remote-v1.1.4.apk) |
 
-Release oldal: <https://github.com/gaalp03/DJIOSMO/releases/tag/v1.1.3-hwtest.5>
+Release oldal: <https://github.com/gaalp03/DJIOSMO/releases/tag/v1.1.4-hwtest.6>
 
 **Ha a linkek még 404-et adnak**, a Release még nem készült el. A Release-t a repó saját GitHub Actions workflow-ja készíti el (fordítás a GitHub szerverén, nálad semmi):
 
 1. Nyisd meg: <https://github.com/gaalp03/DJIOSMO/actions/workflows/release-apks.yml>
    (mobilon, ha nem látszik a gomb: böngésző menü → *Asztali nézet*).
-2. **Run workflow** → a tag maradhat `v1.1.3-hwtest.5` → **Run workflow**.
+2. **Run workflow** → a tag maradhat `v1.1.4-hwtest.6` → **Run workflow**.
 3. Kb. 10–15 perc múlva a fenti linkek élnek. Ha a link még 404-et ad, a workflow még fut vagy nem indult el.
 
 ---
@@ -46,7 +46,7 @@ Release oldal: <https://github.com/gaalp03/DJIOSMO/releases/tag/v1.1.3-hwtest.5>
 4. Ha a **Play Protect** szól („ismeretlen alkalmazás”): *További részletek → Telepítés mindenképp*.
 5. Ugyanez a másik APK-val.
 
-> Ezek teszt (debug) buildek. A fájlnév mindig tartalmazza a verziót (pl. `Lumaia-Remote-v1.1.3.apk`).
+> Ezek teszt (debug) buildek. A fájlnév mindig tartalmazza a verziót (pl. `Lumaia-Remote-v1.1.4.apk`).
 > Az új verziót egyszerűen telepítsd rá a régire, nem kell törölni: a beállítások és a párosítások megmaradnak.
 > Minden kiadás ugyanazzal a kulccsal van aláírva (`signing/README.md`). Ha mégis „ütközik / nincs telepítve”
 > hibát kapsz, az APK nem innen, hanem más kulccsal készült: csak ilyenkor töröld a régit (a párosítás is elvész).
@@ -135,14 +135,25 @@ Rángatás, zaj vagy magától induló mozgás esetén: **STOP**, szükség eset
 4. **ARM** → iPhone-on finoman a joystickkal. Próbáld ki a webes **STOP**-ot is.
 5. Zárd be a Safari fület mozgás közben → a gimbalnak magától meg kell állnia (watchdog).
 
+## 7. E. teszt – követés, lencsék, akku (1.1.4, gimbal nélkül is megy)
+
+1. Webes vezérlő → *Beállítások → Követés* → *Alany követése* be, mód: **Digitális kivágás**.
+   A videó tetején megjelenik: *Követés · alany keresése* → amikor beállsz a képbe: *alany rögzítve*.
+2. Állj a kép közepén és gesztikulálj, lépj egyet-kettőt: a képnek **nem szabad billegnie**.
+   Sétálj lassan oldalra: a kép simán utánad megy, és megáll, amikor megállsz.
+3. Menj messzebb (5–10 m): a követésnek meg kell maradnia. Ha valaki elmegy előtted, a kijelölés maradjon rajtad.
+4. Menj ki a képből 3–4 másodpercre, majd vissza: *elveszett, keresem* → vissza *rögzítve*.
+5. A videó alján a lencsegombok (pl. `.5×  1×  3×  Elöl`): próbáld végig. Írd meg, mely gombok jelentek meg és működtek.
+6. A felső sávban az akku mellett pár perc után megjelenik a becsült idő (pl. `78% ≈3ó 12p`), a gimbal mellett is (fekvő nézetben).
+
 ---
 
-## 7. Mit küldj vissza
+## 8. Mit küldj vissza
 
 - az A. és B. teszt riportját (`Letöltések/LumaiaRemote/lumaia-gimbal-….txt`) – a tartalmát bemásolhatod ide a chatbe;
 - képernyőképet a *2. Kapcsolat és szolgáltatások* részről;
 - képernyőképet a Lumaia Remote *Beállítások → Kijelző* soráról (képkocka / forgatás / OS);
-- pár sort arról, mi működött és mi nem a C. és D. tesztben (késés, kép, felvétel, Wi-Fi-kiesés, 35 m).
+- pár sort arról, mi működött és mi nem a C., D. és E. tesztben (késés, kép, felvétel, Wi-Fi-kiesés, 35 m, követés, lencsék, akku).
 
 Ezek alapján frissítem a [hardver-kompatibilitási jelentést](HARDVER_KOMPATIBILITAS.md) és a [funkció-állapot listát](FUNKCIO_ALLAPOT.md).
 Amíg ez nem történt meg, **egyik hardverfunkció sincs igazoltnak jelölve.**

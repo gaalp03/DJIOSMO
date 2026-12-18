@@ -135,7 +135,23 @@ function renderStatus() {
   if (!S) return;
   const d = S.device || {};
   $('sBatt').textContent = d.batteryPct != null ? d.batteryPct + '%' + (d.charging ? '⚡' : '') : '–';
-  $('sBattWrap').style.color = d.batteryPct != null && d.batteryPct <= 15 ? 'var(--bad)' : '';
+  $('sBattWrap').classList.toggle('low', d.batteryPct != null && d.batteryPct <= 15 && !d.charging);
+  $('sBattMin').textContent = d.charging ? (d.batteryMinutesToFull ? fmtRuntime(d.batteryMinutesToFull) : '') : fmtRuntime(d.batteryMinutesLeft);
+  $('sBattWrap').title = t('status.phoneBattery') + (d.charging ? (d.batteryMinutesToFull ? ' · ' + t('status.toFull') + ' ' + fmtRuntime(d.batteryMinutesToFull) : ' · ' + t('status.charging'))
+    : d.batteryMinutesLeft ? ' · ' + t('status.left') + ' ' + fmtRuntime(d.batteryMinutesLeft) + ' (' + t('status.est.' + (d.batteryEstimate || 'level')) + ')' : ' · ' + t('status.estPending'));
+  const gb = S.gimbal || {};
+  const gOn = gb.link === 'connected' && gb.battery != null;
+  $('gBattWrap').classList.toggle('hidden', !gOn);
+  // narrow portrait hides the top-bar item; the gimbal chip shows the same there
+  $('gChipBatt').textContent = gOn ? gb.battery + '%' + (gb.charging ? '⚡' : '') : '';
+  if (gOn) {
+    $('gBatt').textContent = gb.battery + '%' + (gb.charging ? '⚡' : '');
+    $('gBattMin').textContent = gb.charging ? '' : fmtRuntime(gb.batteryMinutesLeft);
+    $('gBattWrap').classList.toggle('low', gb.battery <= 15 && !gb.charging);
+    $('gBattWrap').title = t('status.gimbalBattery') + (gb.batteryMinutesLeft ? ' · ' + t('status.left') + ' ' + fmtRuntime(gb.batteryMinutesLeft) + ' (' + t('status.est.level') + ')' : gb.charging ? ' · ' + t('status.charging') : ' · ' + t('status.estPending'));
+  }
+  renderTrackingBadge();
+  renderLensPills();
   $('sTemp').textContent = d.batteryTempC != null ? d.batteryTempC.toFixed(0) + '°' : '–';
   $('sTempWrap').style.color = d.thermalStatus >= 3 ? 'var(--bad)' : d.thermalStatus >= 2 ? 'var(--warn)' : '';
   $('sStore').textContent = d.recordMinutesLeft != null ? d.recordMinutesLeft + ' ' + t('status.min') : fmtBytes(d.storageFreeBytes);
@@ -151,6 +167,59 @@ function renderStatus() {
   renderGimbal();
   renderPresets();
 }
+
+/** "≈ 3 ó 10 p" / "≈ 45 p" (en: "≈ 3h 10m"); empty when there is no estimate. */
+function fmtRuntime(min) {
+  if (!min || min <= 0) return '';
+  const h = Math.floor(min / 60), m = min % 60;
+  return '≈' + (h ? h + t('rt.h') + ' ' + String(m).padStart(2, '0') + t('rt.m') : m + t('rt.m'));
+}
+
+function renderTrackingBadge() {
+  const tr = S.tracking || {}, b = $('trkBadge');
+  b.classList.toggle('hidden', !tr.enabled);
+  if (!tr.enabled) return;
+  const st = tr.error === 'thermal_pause' ? 'paused' : (tr.status || 'searching');
+  b.className = st;
+  $('trkText').textContent = t('track.title') + ' · ' + t('trk.' + st) + (tr.actuation === 'physical' ? ' · ' + t('trk.motors') : '');
+}
+
+/** Lens stops of the back camera (0.5 / 1× / 3) plus the front camera, like a phone camera app. */
+function renderLensPills() {
+  const box = $('lensPills'), c = S.camera || {};
+  const lenses = c.lenses || [];
+  if (!c.caps || !lenses.length) { box.classList.add('hidden'); return; }
+  const cur = lenses.find(l => l.id === c.lensId);
+  const onFront = !!cur && cur.facing === 'front';
+  const backs = lenses.filter(l => l.facing === 'back'), front = lenses.find(l => l.facing === 'front');
+  const stops = onFront ? [] : (c.caps.lensStops && c.caps.lensStops.length ? c.caps.lensStops : [1]);
+  const extraBacks = onFront ? [] : backs.filter(l => l.id !== c.lensId);
+  const recLock = !!(S.recording && S.recording.recording);
+  if (stops.length <= 1 && !extraBacks.length && !(front && backs.length)) { box.classList.add('hidden'); return; }
+  box.classList.remove('hidden');
+  const key = [c.lensId, stops.join(','), extraBacks.map(l => l.id).join(','), front ? front.id : '', isController, recLock, getLang()].join('|');
+  if (box.dataset.key !== key) {
+    box.dataset.key = key; box.innerHTML = '';
+    for (const z of stops) box.append(el('button', { 'data-stop': z, title: t('cam.lensStop', { z: fmtStop(z) }), disabled: !isController, onclick: () => { setZoomUi(z); conn.cmd('camera.zoom', { ratio: z }); } }, fmtStop(z)));
+    for (const l of extraBacks) box.append(el('button', { title: t('cam.lensKind.' + l.kind), disabled: !isController || recLock, onclick: () => run('camera.lens', { id: l.id }) }, t('cam.lensShort.' + l.kind)));
+    if (front && backs.length) {
+      if (stops.length || extraBacks.length) box.append(el('span', { class: 'sep' }));
+      const target = onFront ? (backs.find(l => l.kind === 'multi' || l.kind === 'wide') || backs[0]) : front;
+      box.append(el('button', { class: onFront ? 'on' : '', title: t(onFront ? 'cam.toBack' : 'cam.toFront') + (recLock ? ' · ' + t('cam.lensRecLocked') : ''), disabled: !isController || recLock,
+        onclick: () => run('camera.lens', { id: target.id }) }, t(onFront ? 'cam.back' : 'cam.front')));
+    }
+  }
+  // highlight the lens in use; show the exact zoom on it when between stops (like phone camera apps)
+  const z = (lastTele && lastTele.zoom) || c.zoom || 1;
+  let active = null;
+  for (const s2 of stops) if (z + 0.02 >= s2) active = s2;
+  box.querySelectorAll('button[data-stop]').forEach(btn => {
+    const s2 = +btn.dataset.stop, on = s2 === active;
+    btn.classList.toggle('on', on);
+    btn.textContent = on && Math.abs(z - s2) > 0.05 ? fmtStop(z) : fmtStop(s2);
+  });
+}
+function fmtStop(z) { const r = Math.round(z * 10) / 10; return (Number.isInteger(r) ? r.toFixed(0) : r.toFixed(1).replace(/^0/, '')) + '×'; }
 
 function renderGimbal() {
   const g = S.gimbal;
@@ -215,6 +284,7 @@ function onTelemetry(d) {
   if (S && S.recording.recording) $('recTime').textContent = fmtDuration(d.recordingMs);
   overlays.setTracking(d.boxes, d.subject);
   if (!zoomDragging && d.zoom) setZoomUi(d.zoom);
+  if (S && d.zoom) renderLensPills();
   if (curTab === 'audio') { const m = $('bigVu'); if (m) m.textContent = (peaks[0] ?? -90).toFixed(0) + ' / ' + (peaks[1] ?? peaks[0] ?? -90).toFixed(0) + ' dBFS'; }
 }
 
@@ -339,10 +409,13 @@ $('btnPhoto').addEventListener('click', photo);
 $('estopBtn').addEventListener('click', estop);
 $('btnRecenter').addEventListener('click', () => run('gimbal.recenter'));
 $('btnAfLock').addEventListener('click', () => S && run('camera.focus.mode', { mode: S.camera.focusMode === 'locked' ? 'auto' : 'locked' }));
+// front / back flip; the back lenses themselves are the 0.5 / 1× / 3 stops on the video
 $('btnLens').addEventListener('click', () => {
   if (!S || !S.camera.lenses.length) return;
-  const ls = S.camera.lenses, i = ls.findIndex(l => l.id === S.camera.lensId);
-  run('camera.lens', { id: ls[(i + 1) % ls.length].id });
+  const ls = S.camera.lenses, cur = ls.find(l => l.id === S.camera.lensId);
+  const backs = ls.filter(l => l.facing === 'back'), front = ls.find(l => l.facing === 'front');
+  const target = cur && cur.facing === 'front' ? (backs.find(l => l.kind === 'multi' || l.kind === 'wide') || backs[0]) : (front || null);
+  if (target) run('camera.lens', { id: target.id });
 });
 document.querySelectorAll('#speedSeg button').forEach(b => b.addEventListener('click', () => run('gimbal.config', { maxSpeedDps: +b.dataset.speed })));
 // Compact speed button (small landscape phones): cycles through the same three steps.
@@ -567,7 +640,7 @@ function tabGimbal(body) {
   body.append(card);
   binds.push(() => {
     const G = S.gimbal;
-    info.textContent = [t('gimbal.link.' + G.link), G.deviceName, G.battery != null ? t('status.battery') + ' ' + G.battery + '%' : null,
+    info.textContent = [t('gimbal.link.' + G.link), G.deviceName, G.battery != null ? t('status.battery') + ' ' + G.battery + '%' + (G.batteryMinutesLeft ? ' ' + fmtRuntime(G.batteryMinutesLeft) : '') : null,
       t('gimbal.position') + ': ' + G.yaw.toFixed(1) + '° / ' + G.pitch.toFixed(1) + '° (' + t(G.positionSource === 'feedback' ? 'gimbal.feedback' : 'gimbal.estimated') + ')',
       G.fault ? t('gimbal.fault.' + G.fault) : null, G.message ? t('gimbal.msg.' + G.message) : null].filter(Boolean).join(' · ');
   });
@@ -641,7 +714,11 @@ function tabTracking(body) {
   sliderField(body, t('track.sensitivity'), { min: 0, max: 100, get: () => Math.round(S.tracking.sensitivity * 100), fmt: v => v + '%', set: v => run('tracking.sensitivity', { value: v / 100 }) });
   toggleField(body, t('track.tapSelect'), () => prefs.tapMode === 'track', v => { prefs.tapMode = v ? 'track' : 'focus'; savePrefs(); }, () => false);
   body.append(el('button', { class: 'btn', text: t('track.clear'), onclick: () => run('tracking.clear') }));
-  statGrid(body, [['Detektor FPS', () => S.tracking.detectorFps ? S.tracking.detectorFps.toFixed(1) : null], ['Lock', () => S.tracking.locked ? '✓' : '–']]);
+  statGrid(body, [
+    [t('trk.state'), () => S.tracking.enabled ? t('trk.' + (S.tracking.error === 'thermal_pause' ? 'paused' : (S.tracking.status || 'searching'))) : t('auto.off')],
+    [t('trk.fps'), () => S.tracking.enabled && S.tracking.detectorFps ? S.tracking.detectorFps.toFixed(1) : null],
+    [t('trk.ms'), () => S.tracking.enabled && S.tracking.detectMs ? Math.round(S.tracking.detectMs) + ' ms' : null]]);
+  note(body, t('trk.howto'));
 
   section(body, 'auto.title');
   toggleField(body, t('auto.motion'), () => !!S.tracking.motionDetect, v => run('motion.detect', { enabled: v, autoRecord: !!S.tracking.motionAutoRecord }), () => !ctl() || !S.stream.available);

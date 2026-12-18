@@ -11,6 +11,7 @@ import android.media.MediaRecorder
 import android.os.Build
 import android.util.Range
 import android.util.Size
+import app.lumaia.core.camera.LensStops
 import app.lumaia.core.model.LensCapabilities
 import app.lumaia.core.model.LensInfo
 import app.lumaia.core.model.SizeDto
@@ -110,6 +111,9 @@ class CameraCatalog(context: Context) {
             lensId = id,
             zoomMin = zoomRange?.lower ?: 1f,
             zoomMax = zoomRange?.upper ?: maxDigital,
+            lensStops = LensStops.compute(horizontalFov(c),
+                runCatching { c.physicalCameraIds.mapNotNull { pid -> runCatching { horizontalFov(characteristics(pid)) }.getOrNull() } }.getOrDefault(emptyList()),
+                zoomRange?.lower ?: 1f, zoomRange?.upper ?: maxDigital),
             fpsOptions = fpsOptions.ifEmpty { listOf(30) },
             recordSizes = recSizes.map { SizeDto(it.width, it.height) },
             recordFps = recordFps,

@@ -211,3 +211,38 @@ body.dash #gimbalChip { max-width: none; }
 #gText { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #armBtn, #connBtn { flex-shrink: 0; }
 body.dash #gText { white-space: normal; }
+
+/* battery runtime next to the percentage */
+.tb-item small.rt { text-transform: none; letter-spacing: 0; font-size: 11px; color: var(--muted); }
+.tb-item.low b, .tb-item.low small.rt { color: var(--bad); }
+
+/* tracking state on the video */
+#trkBadge { position: absolute; z-index: 12; top: calc(64px + var(--safe-t)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 7px;
+  padding: 5px 11px; border-radius: 999px; background: var(--glass); border: 1px solid var(--line); font-size: 12px; pointer-events: none; white-space: nowrap; }
+#trkBadge .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+#trkBadge.locked .dot { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+#trkBadge.lost .dot { background: var(--warn); animation: trkblink 1s infinite; }
+#trkBadge.searching .dot { animation: trkblink 1.4s infinite; }
+@keyframes trkblink { 50% { opacity: .25; } }
+
+/* lens stops (0.5 / 1× / 3) and front camera, like a phone camera app */
+#lensPills { position: absolute; z-index: 13; left: 50%; transform: translateX(-50%); bottom: calc(84px + var(--safe-b)); display: flex; align-items: center; gap: 4px;
+  padding: 4px; border-radius: 999px; background: var(--glass); border: 1px solid var(--line); }
+#lensPills button { min-width: 38px; height: 34px; padding: 0 8px; border-radius: 999px; border: 0; background: transparent; color: var(--text); font-family: inherit; font-weight: 600; font-size: 12px; line-height: 1; font-variant-numeric: tabular-nums; cursor: pointer; }
+#lensPills button.on { background: rgba(255, 204, 0, .18); color: #ffcc00; }
+#lensPills button:disabled { opacity: .35; cursor: default; }
+#lensPills .sep { width: 1px; height: 20px; background: var(--line); margin: 0 2px; }
+body.clean #lensPills, body.clean #trkBadge { opacity: 0; pointer-events: none; }
+#gimbalChip .chip-batt { display: none; flex-shrink: 0; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* narrow portrait: the zoom rail reaches into the video on the right, so these sit on the left */
+@media (orientation: portrait) and (max-width: 700px) {
+  #lensPills { bottom: 8px; left: 8px; transform: none; gap: 2px; padding: 3px; }
+  #lensPills button { min-width: 32px; height: 30px; padding: 0 6px; }
+  #trkBadge { top: 8px; left: 8px; transform: none; font-size: 11px; padding: 4px 9px; }
+  #gimbalChip .chip-batt { display: inline; }
+}
+@media (orientation: landscape) and (max-height: 430px) {
+  #lensPills { bottom: calc(76px + var(--safe-b)); } #trkBadge { top: calc(52px + var(--safe-t)); }
+  #topbar .tb-item small.rt { display: inline; }
+}
+@media (min-width: 1000px) and (min-height: 600px) { body.dash #lensPills { bottom: 12px; } body.dash #trkBadge { top: 12px; } }

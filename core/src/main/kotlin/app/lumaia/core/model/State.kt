@@ -58,6 +58,8 @@ data class LensCapabilities(
     val lensId: String,
     val zoomMin: Float = 1f,
     val zoomMax: Float = 1f,
+    /** Zoom ratios that switch to another real lens of this (logical) camera, e.g. 0.5, 1, 3. */
+    val lensStops: List<Float> = listOf(1f),
     val fpsOptions: List<Int> = listOf(30),
     val recordSizes: List<SizeDto> = emptyList(),
     /** fps values that the device advertises for each record size (key = "WxH") */
@@ -245,6 +247,8 @@ data class GimbalState(
     val positionSource: String = "none",
     val battery: Int? = null,
     val charging: Boolean? = null,
+    /** Estimated minutes left from the measured drain rate of the reported level (null = not enough data). */
+    val batteryMinutesLeft: Int? = null,
     val fault: String? = null,
     val message: String? = null,
     val caps: GimbalCaps = GimbalCaps(),
@@ -268,8 +272,12 @@ data class TrackingState(
     val composition: String = "center",
     val sensitivity: Float = 0.5f,
     val locked: Boolean = false,
+    /** idle | searching (no subject yet) | locked | lost (looking for the locked subject again) */
+    val status: String = "idle",
     val subject: BoxDto? = null,
     val detectorFps: Float = 0f,
+    /** Mean detector time per pass, ms (on-device, CPU). */
+    val detectMs: Float = 0f,
     val error: String? = null,
     /** Frame-difference motion detection (independent of person tracking). */
     val motionDetect: Boolean = false,
@@ -291,6 +299,12 @@ data class DeviceState(
     val storageFreeBytes: Long? = null,
     val storageTotalBytes: Long? = null,
     val recordMinutesLeft: Int? = null,
+    /** Estimated minutes of battery left while discharging (null = not enough data yet). */
+    val batteryMinutesLeft: Int? = null,
+    /** Estimated minutes until full while charging (Android's own estimate), if available. */
+    val batteryMinutesToFull: Int? = null,
+    /** "level" (measured drain rate) or "current" (first estimate from current/charge counter). */
+    val batteryEstimate: String? = null,
     val screenDimmed: Boolean = false,
 )
 

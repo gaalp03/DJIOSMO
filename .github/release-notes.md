@@ -10,13 +10,15 @@
 3. **A. teszt – Lumaia Gimbal Diag, csak olvasás:** keresés → csatlakozás → képernyőkép a „2. Kapcsolat” részről → riport mentése. Itt a gimbal egyetlen parancsot sem kap („Gimbalnak küldött parancskeretek: 0”).
 4. **B. teszt – motor:** csak ha az A. teszt „Érvényes CRC-jű DUML keretek érkeznek” eredményt adott; addig a motorteszt nem is nyílik meg.
 5. **C. teszt – Lumaia Remote:** kamera, felvétel, QR-párosítás iPhone-nal / iPaddel, Wi-Fi-kiesés, 35 m.
+6. **E. teszt – követés, lencsék, akku** (gimbal nélkül is): digitális követés, `.5× 1× 3× Elöl` gombok, akku-becslés a felső sávban.
 
 Részletes útmutató: [docs/HARDVER_TESZT.md](https://github.com/gaalp03/DJIOSMO/blob/{{TAG}}/docs/HARDVER_TESZT.md)
 
 ### Állapot – őszintén
 - A build ebben a futásban lefordult, és az unit tesztek lefutottak (lásd a workflow naplóját).
-- **Valódi telefonon, gimbalon és hálózaton még semmi nincs kipróbálva.**
-- Az Osmo Mobile SE motorvezérlése nem hivatalos, nyilvánosan visszafejtett protokollra épül (OM2/3/4-en tesztelték, SE-n nem) → **kísérleti**.
+- Valódi hardveren eddig (2026-12-18, S21 FE + OM SE): a diagnosztika csak-olvasás tesztje (4093 keret, 0 CRC-hiba, akku 92 %), és a motorteszten a yaw +30°/s parancsra a gimbal jó irányba mozdult. A stream képe álló helyzetben, torzítás nélkül jelent meg iPaden.
+- **Nincs még kipróbálva hardveren:** a többi irány, a szöghelyzet-visszajelzés, Középre/presetek, a gimbal a fő appból (D. teszt), és az 1.1.4 újdonságai (követés, lencsegombok, akku-becslés).
+- Az Osmo Mobile SE motorvezérlése nem hivatalos, nyilvánosan visszafejtett protokollra épül → **kísérleti**.
 
 ### Technikai adatok
 - Debug-aláírású teszt buildek, arm64-v8a, Android 10+ (minSdk 29). Commit: `{{SHA}}`.

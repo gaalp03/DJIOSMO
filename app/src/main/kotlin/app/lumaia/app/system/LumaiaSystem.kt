@@ -138,6 +138,8 @@ class LumaiaSystem(private val ctx: Context) : RemoteBackend {
     @Volatile private var photoCount = 0
     @Volatile private var dimmed = false
     @Volatile private var trackingActuation = prefs.getString("tracking.actuation") ?: "digital"
+    private val gimbalBattery = app.lumaia.core.power.BatteryEstimator(windowMs = 30 * 60_000L, minSpanMs = 5 * 60_000L)
+    @Volatile private var gimbalMinutesLeft: Int? = null
     @Volatile private var physicalTrackingPaused = false
     @Volatile private var trackingPausedThermal = false
     @Volatile private var anyClientEverConnected = false
@@ -179,7 +181,10 @@ class LumaiaSystem(private val ctx: Context) : RemoteBackend {
         webrtc?.let { w ->
             w.rotationProvider = { camera.frameRotation() }
             w.lensProvider = { app.lumaia.streaming.LensOrientation(camera.activeSensorOrientation(), camera.activeLensIsFront()) }
-            w.analysisSink = AnalysisSink { bmp, rot, ts -> tracking.analyze(bmp, rot, ts) }
+            w.analysisSink = object : AnalysisSink {
+                override fun wantsFrame() = tracking.wantsFrame()
+                override fun onAnalysisFrame(bitmap: android.graphics.Bitmap, rotation: Int, arrivalMs: Long) = tracking.analyze(bitmap, rotation, arrivalMs)
+            }
             w.streamAudio = streamAudio
             applyBitrateCap()
             camera.setStreamTarget(w.surfaceTexture, w.captureWidth, w.captureHeight)
@@ -256,7 +261,9 @@ class LumaiaSystem(private val ctx: Context) : RemoteBackend {
         var e = eptz
         if (e.enabled) {
             if (tracking.enabled && trackingActuation == "digital" && !trackingPausedThermal) {
-                tracking.digitalOffset(e.zoom, dt)?.let { (ox, oy) -> e = e.copy(x = ox, y = -oy) }
+                // eptz y is up-positive, the tracker works in image coordinates (down-positive)
+                val (ox, oy) = tracking.digitalOffset(e.x, -e.y, e.zoom, dt)
+                e = e.copy(x = ox, y = -oy)
             } else if (!gimbalReady && joyFresh && (joyX != 0f || joyY != 0f)) {
                 val rate = 0.9f
                 e = e.copy(x = (e.x + shape(joyX) * rate * dt).coerceIn(-1f, 1f), y = (e.y + shape(joyY) * rate * dt).coerceIn(-1f, 1f))
@@ -328,6 +335,10 @@ class LumaiaSystem(private val ctx: Context) : RemoteBackend {
                 network.refresh()
                 thermalPolicy(device.state.value.thermalStatus)
                 val now = SystemClock.elapsedRealtime()
+                // gimbal runtime from the drain rate of the level the gimbal itself reports
+                val gb = osmo.battery.value
+                gimbalMinutesLeft = if (osmo.link.value == GimbalLink.CONNECTED && gb != null) gimbalBattery.update(now, gb.level, gb.charging)
+                    else { gimbalBattery.reset(); null }
                 if (timelapseIntervalSec > 0 && now - lastShot >= timelapseIntervalSec * 1000L) {
                     lastShot = now; camera.capturePhoto(); timelapseShots++
                 }
@@ -349,6 +360,8 @@ class LumaiaSystem(private val ctx: Context) : RemoteBackend {
             else -> null
         }
         val pause = status >= 4
+        // a warm phone gets fewer detector passes (~15/s → ~8/s) before anything is paused
+        webrtc?.analysisIntervalMs = if (status >= 2) 125L else 66L
         if (cap != thermalCapKbps || pause != trackingPausedThermal) {
             thermalCapKbps = cap; trackingPausedThermal = pause
             if (pause) motion.clearTrackingDemand()
@@ -403,11 +416,12 @@ class LumaiaSystem(private val ctx: Context) : RemoteBackend {
                 link = if (osmo.link.value == GimbalLink.DISCONNECTED && scanner.scanning.value) "scanning" else osmo.link.value.name.lowercase(),
                 deviceName = osmo.deviceName, armed = snap.armed, mode = snap.mode.wire,
                 estop = snap.estop, yaw = snap.yaw, pitch = snap.pitch, roll = snap.roll, positionSource = snap.positionSource,
-                battery = osmo.battery.value?.level, charging = osmo.battery.value?.charging, fault = snap.fault, message = osmo.message.value ?: gimbalNotice,
+                battery = osmo.battery.value?.level, charging = osmo.battery.value?.charging, batteryMinutesLeft = gimbalMinutesLeft, fault = snap.fault, message = osmo.message.value ?: gimbalNotice,
                 caps = osmo.caps, presets = presets.all(), sequences = presets.sequences(), config = motion.config),
             tracking = TrackingState(available = trackingAvailable, enabled = tracking.enabled, target = tracking.target.wire,
                 actuation = trackingActuation, composition = tracking.composer.composition.wire, sensitivity = tracking.composer.sensitivity,
-                locked = out.subject != null, subject = out.subject?.let(::toDisplayBox), detectorFps = out.detectorFps,
+                locked = out.subject != null, status = if (tracking.enabled) out.status else "idle",
+                subject = out.subject?.let(::toDisplayBox), detectorFps = out.detectorFps, detectMs = out.detectMs,
                 error = tracking.error.value ?: if (trackingPausedThermal && tracking.enabled) "thermal_pause" else null,
                 motionDetect = tracking.motionDetection, motionAutoRecord = motionAutoRecord, motionLevel = out.motionLevel,
                 timelapseIntervalSec = timelapseIntervalSec, timelapseShots = timelapseShots),

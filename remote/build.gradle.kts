@@ -28,5 +28,5 @@ tasks.register<JavaExec>("devServer") {
     description = "Runs the web server with a stand-in backend (no camera) for UI development."
     classpath = sourceSets["test"].runtimeClasspath
     mainClass.set("app.lumaia.server.DevServerKt")
-    args = listOf(project.findProperty("devPort")?.toString() ?: "8099")
+    args = listOfNotNull(project.findProperty("devPort")?.toString() ?: "8099", if (project.hasProperty("demo")) "--demo" else null)
 }
