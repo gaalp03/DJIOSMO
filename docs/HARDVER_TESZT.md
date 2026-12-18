@@ -1,0 +1,129 @@
+# Hardverteszt lépésről lépésre
+
+**Samsung Galaxy S21 FE + DJI Osmo Mobile SE (+ iPhone / iPad / laptop)**
+
+Fordítani semmit nem kell: a két APK a GitHub Release-ből tölthető le közvetlenül a telefonra.
+Az egész kb. 45–60 perc. A sorrend fontos: először **csak olvasó** Bluetooth teszt, motor csak utána.
+
+| Fájl | Mire való | Közvetlen letöltés |
+|---|---|---|
+| `Lumaia-Diagnostics.apk` (~27 MB) | gimbal Bluetooth vizsgálat, csak olvasás → kísérleti motorteszt | [letöltés](https://github.com/gaalp03/DJIOSMO/releases/download/v1.0.0-hwtest.1/Lumaia-Diagnostics.apk) |
+| `Lumaia-Remote.apk` (~71 MB) | a fő app: kamera, felvétel, stream, távirányítás, gimbal | [letöltés](https://github.com/gaalp03/DJIOSMO/releases/download/v1.0.0-hwtest.1/Lumaia-Remote.apk) |
+
+Release oldal: <https://github.com/gaalp03/DJIOSMO/releases/tag/v1.0.0-hwtest.1>
+
+---
+
+## 0. Előkészület (5 perc)
+
+1. Telefon legalább 50 %-on, gimbal feltöltve.
+2. Ha a gimbalt még soha nem használtad a DJI Mimo-val, előbb ott kapcsold össze egyszer (a DJI gimbalok első használatkor aktiválást kérhetnek).
+3. **A DJI Mimo-t zárd be teljesen:** *Beállítások → Alkalmazások → DJI Mimo → Kényszerített leállítás*.
+   Egyszerre csak egy app csatlakozhat a gimbalhoz.
+4. Telefon a gimbalon, kiegyensúlyozva; a gimbal asztalon / állványon áll, körülötte nincs kábel, tárgy, kéz.
+5. **Az ismert, időszakos hardverhiba miatt:** jegyezd meg, hol a gimbal bekapcsoló gombja. Ha bármi furcsát csinál,
+   a gimbal kikapcsolása a végső vészleállító – ez minden szoftveren kívül működik.
+
+## 1. Letöltés a telefonra (2 perc)
+
+1. A telefonon nyisd meg ezt az oldalt vagy a Release oldalt (Samsung Internet vagy Chrome).
+2. Koppints a két letöltés linkre.
+3. Ha a böngésző figyelmeztet („a fájl ártalmas lehet”): *Letöltés mégis*. Ez minden Play Áruházon kívüli APK-nál megjelenik.
+
+## 2. Telepítés (3 perc)
+
+1. Nyisd meg a letöltött APK-t (értesítés vagy *Saját fájlok → Letöltések*).
+2. „Biztonsági okokból… ismeretlen alkalmazások” → *Beállítások* → **Engedélyezés ebből a forrásból** be → vissza → *Telepítés*.
+3. Ha a telefon azt írja, hogy az **Automatikus blokkoló** tiltja: *Beállítások → Biztonság és adatvédelem → Automatikus blokkoló* → ki.
+   A teszt után visszakapcsolhatod.
+4. Ha a **Play Protect** szól („ismeretlen alkalmazás”): *További részletek → Telepítés mindenképp*.
+5. Ugyanez a másik APK-val.
+
+> Ezek teszt (debug) buildek. Ha egy későbbi verzió telepítése „ütközik / nincs telepítve” hibával megáll,
+> töröld a régi verziót, és telepítsd újra.
+
+---
+
+## 3. A. teszt – Bluetooth, CSAK OLVASÁS (Lumaia Gimbal Diag)
+
+**Ebben a lépésben a gimbal egyetlen parancsot sem kap.** Az app élesítésig csak hallgat; az egyetlen írás a szabványos
+Bluetooth értesítés-feliratkozás (CCCD), ami nem gimbal parancs. A motorteszt gombjai ilyenkor meg sem jelennek.
+
+1. Kapcsold be a gimbalt. Nyisd meg a **Lumaia Gimbal Diag** appot.
+2. *Engedély megadása* → **Közeli eszközök: Engedélyezés**. Az „Állapot” sor: *Bluetooth kész*.
+3. **1. Keresés** → *Keresés indítása*. Az Osmo a lista tetején jelenik meg „valószínű Osmo” jelöléssel → *Csatlakozás*.
+4. **2. Kapcsolat és szolgáltatások** – várj 10–20 másodpercet, aztán **készíts képernyőképet** erről a részről. Ezeket figyeld:
+   - *Kapcsolat:* csatlakozva
+   - *Protokoll értékelés* szövege (lásd a táblázatot lent)
+   - *Értesítések: … (CRC jó: X, hibás: Y)*
+   - *Gimbal akku: …%* (ha megjelenik, és egyezik a valósággal, az jó jel)
+   - **Gimbalnak küldött parancskeretek: 0** ← itt mindenképp 0-nak kell állnia
+5. **3. Szögvisszajelzés:** fordítsd el lassan a markolatot, vagy mozgasd a gimbalt a saját joystickjával.
+   - ha a yaw / pitch / roll számok követik a mozgást → *A szögek követik a valós mozgást*
+   - ha nem → *Nem egyeznek*
+   - ha nincs adat → hagyd így, az is eredmény
+6. **5. Napló és export** → *Mentés a Letöltésekbe* (`Letöltések/LumaiaRemote/lumaia-gimbal-….txt`).
+
+### Mit jelent az eredmény?
+
+| Amit látsz | Jelentése | Következő lépés |
+|---|---|---|
+| „Az FFF0 szolgáltatás NEM található” | az OM SE nem ezt a nyilvános protokollt használja → **motorvezérlés nem lehetséges** | B. tesztet kihagyod, C. teszt mehet, küldd el a riportot |
+| „Az FFF0 megvan, de az FFF4 vagy FFF5 hiányzik” | részleges egyezés, motorvezérlés nem engedélyezett | mint fent |
+| „jellemzők megvannak”, de *CRC jó* = 0 | a gimbal nem küld értelmezhető adatot | a motorteszt zárva marad, küldd el a riportot |
+| „Érvényes CRC-jű DUML keretek érkeznek” | **a csak-olvasó teszt sikeres**, a keretezés egyezik | mehet a B. teszt |
+
+---
+
+## 4. B. teszt – motor (csak ha az A. teszt sikeres)
+
+A motorteszt csak akkor nyílik meg, ha a „CRC jó” szám nagyobb mint 0. Kis sebességgel, rövid mozdulatokkal tesztelj.
+
+1. Gimbal az asztalon, kéz el tőle. Görgess a **4. Kézi motorteszt** részhez.
+2. Pipáld ki a három nyilatkozatot → **Élesítés**.
+3. *Sebesség* csúszka: **5 °/s**.
+4. Tartsd nyomva a **Jobbra** gombot kb. 1 másodpercig, aztán engedd el. Rögzítsd, mi történt:
+   *Mozgott, jó irányba* / *Mozgott, rossz irányba* / *Nem mozdult* / *Hibás / rángatott*.
+5. Ugyanez **Balra**, **Fel**, **Le**.
+6. Ha nem mozdult: emeld a *Sebesség egység* csúszkát (pl. 10 → 20), és próbáld újra. Ha túl gyors: csökkentsd.
+   Mérés: 10 °/s-on 3 s nyomva tartás ≈ 30° fordulás. Jegyezd fel a végső egység-értéket.
+7. *Lépés* gombok: `yaw +5°` → kb. 5°-ot fordul? `pitch +5°` → kb. 5°-ot billen?
+8. A végén **Hatástalanítás**, majd *Mentés a Letöltésekbe*.
+
+**Biztonság:** a piros **STOP** mindig látható. Gombelengedéskor azonnal leáll, egyhuzamban max. 3 s-ig mozog.
+Ha az app háttérbe kerül (hívás, képernyőzár), automatikusan leáll és hatástalanít.
+Rángatás, zaj vagy magától induló mozgás esetén: **STOP**, szükség esetén **kapcsold ki a gimbalt**, és rögzítsd: *Hibás / rángatott*.
+
+---
+
+## 5. C. teszt – kamera és távirányítás (Lumaia Remote, gimbal nélkül is megy)
+
+1. Lépj ki a Diag appból. Nyisd meg a **Lumaia Remote**-ot, és engedélyezd: Kamera, Mikrofon, Értesítések, Közeli eszközök.
+2. **Hálózat:** Windows laptopon *Beállítások → Hálózat és internet → Mobil hozzáférési pont* (lehetőleg 5 GHz),
+   vagy közös Wi-Fi. A telefon és az iPhone / iPad ugyanazon a hálózaton legyen.
+3. A telefonon *Csatlakozás* → **QR – vezérlő**. iPhone kamerával olvasd be → Safari megnyitja a vezérlőt.
+4. Ellenőrizd: van kép; integetéssel nézd a késést; *Felvétel* indítás / leállítás; *Fotó*; zoom; *Objektív* váltás.
+5. **Wi-Fi-kiesés:** felvétel közben kapcsold ki a hotspotot 10 másodpercre, majd vissza. A felvételnek folytatódnia kell
+   (a fájl: *Galéria* / `Movies/LumaiaRemote`).
+6. **iPad nézőként:** *Csatlakozás* → **QR – csak nézőként** → beolvasás. A néző nem tud vezérelni.
+7. **35 m-es teszt:** a [HALOZATI_TESZT.md](HALOZATI_TESZT.md) szerint (`/tools/network` oldal az iPhone-on).
+
+## 6. D. teszt – gimbal a fő appban (csak ha a B. teszt jó volt)
+
+1. A Diag appot zárd be teljesen (egyszerre csak egy app csatlakozhat).
+2. Lumaia Remote → *Gimbal* → *Keresés* → *Csatlakozás*. Az *ARM* gomb csak akkor aktív, ha a gimbal már érvényes kereteket küldött.
+3. *Hangolás*: ugyanazt a sebesség-egységet állítsd be, mint a diagnosztikában. Ha a szögek egyeztek, pipáld:
+   „A szöghelyzet-visszajelzést ellenőriztem a diagnosztikában”.
+4. **ARM** → iPhone-on finoman a joystickkal. Próbáld ki a webes **STOP**-ot is.
+5. Zárd be a Safari fület mozgás közben → a gimbalnak magától meg kell állnia (watchdog).
+
+---
+
+## 7. Mit küldj vissza
+
+- az A. és B. teszt riportját (`Letöltések/LumaiaRemote/lumaia-gimbal-….txt`) – a tartalmát bemásolhatod ide a chatbe;
+- képernyőképet a *2. Kapcsolat és szolgáltatások* részről;
+- pár sort arról, mi működött és mi nem a C. és D. tesztben (késés, kép, felvétel, Wi-Fi-kiesés, 35 m).
+
+Ezek alapján frissítem a [hardver-kompatibilitási jelentést](HARDVER_KOMPATIBILITAS.md) és a [funkció-állapot listát](FUNKCIO_ALLAPOT.md).
+Amíg ez nem történt meg, **egyik hardverfunkció sincs igazoltnak jelölve.**

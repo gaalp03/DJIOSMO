@@ -12,6 +12,7 @@ import app.lumaia.gimbal.BleLog
 import app.lumaia.gimbal.BleScanner
 import app.lumaia.gimbal.OsmoMobileBleDriver
 import app.lumaia.gimbal.OsmoTuning
+import app.lumaia.gimbal.ProtocolVerdict
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -49,10 +50,20 @@ class DiagViewModel(app: Application) : AndroidViewModel(app) {
     fun connect(address: String) { scanner.stop(); driver.connect(address) }
     fun disconnect() { disarm("disconnect"); driver.disconnect() }
 
-    fun arm() { _armed.value = true; log.w("MOTOR TEST ARMED by user") }
+    /** The motor test unlocks only after the read-only phase proved the framing: valid DUML frames received. */
+    fun readOnlyPassed(): Boolean = driver.link.value == GimbalLink.CONNECTED &&
+        driver.report.value?.verdict == ProtocolVerdict.CANDIDATE && driver.stats.value.crcOk > 0
+
+    fun arm() {
+        if (!readOnlyPassed()) { log.w("arm refused: read-only check not passed"); return }
+        driver.motionAllowed = true
+        _armed.value = true
+        log.w("MOTOR TEST ARMED by user")
+    }
     fun disarm(reason: String) {
         hold?.cancel(); hold = null
         if (_armed.value) { driver.stop(); log.i("disarmed ($reason)") }
+        driver.motionAllowed = false
         _armed.value = false
     }
 
@@ -83,7 +94,7 @@ class DiagViewModel(app: Application) : AndroidViewModel(app) {
 
     fun emergencyStop() {
         hold?.cancel(); hold = null
-        driver.stop(); driver.stop()
+        driver.stop(); driver.stop()   // written only if movement was actually sent (WriteGate)
         log.w("EMERGENCY STOP")
         disarm("estop")
     }
@@ -115,6 +126,9 @@ class DiagViewModel(app: Application) : AndroidViewModel(app) {
         val s = driver.stats.value
         appendLine("Notify: chunks=${s.chunks} bytes=${s.bytes} frames=${s.frames} crcOk=${s.crcOk} crcBad=${s.crcBad}")
         appendLine("Commands seen: ${s.commands}")
+        val w = driver.writes.value
+        appendLine("Command frames written to gimbal: ${w.written} (held back by listen-only gate: ${w.blocked})")
+        appendLine("Read-only check passed: ${readOnlyPassed()}")
         driver.battery.value?.let { appendLine("Battery (decoded): ${it.level}% charging=${it.charging}") }
         driver.candidateAttitude.value?.let { appendLine("Candidate attitude (UNVERIFIED): yaw=${it.yaw} pitch=${it.pitch} roll=${it.roll}") }
         appendLine("Attitude verified by user: ${driver.tuning.attitudeVerified}")

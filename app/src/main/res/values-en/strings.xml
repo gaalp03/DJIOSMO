@@ -62,7 +62,7 @@
     <string name="obs_hint">OBS: Sources → + → Browser → paste the URL, 1920×1080. Details: docs/OBS_UTMUTATO.md</string>
 
     <string name="gimbal_title">Gimbal (DJI Osmo Mobile SE)</string>
-    <string name="gimbal_warning">Experimental, unofficial Bluetooth protocol (alkersan/om-research). Not verified on the Osmo Mobile SE. Close DJI Mimo first. Motor control only works after the diagnostic test and when ARMED.</string>
+    <string name="gimbal_warning">Experimental, unofficial Bluetooth protocol (alkersan/om-research). Not verified on the Osmo Mobile SE. Close DJI Mimo first. Motor control only works when ARMED, and arming is possible only after the gimbal has sent frames with a valid CRC. Run the diagnostic APK test first.</string>
     <string name="gimbal_scan">Scan</string>
     <string name="gimbal_scanning">Scanning…</string>
     <string name="gimbal_connect">Connect</string>
@@ -79,6 +79,7 @@
     <string name="gimbal_units">Speed unit: %1$.1f units per °/s</string>
     <string name="gimbal_attitude_verified">I verified attitude feedback in diagnostics</string>
     <string name="gimbal_attitude_note">Only enable this if the angles shown in the diagnostic APK matched the real movement.</string>
+    <string name="gimbal_unverified">The gimbal has not sent a valid (CRC-checked) frame yet. Until then the app only listens and ARM is locked.</string>
     <string name="gimbal_fault">Fault: %1$s</string>
     <string name="gimbal_need_perm">Bluetooth permission required.</string>
     <string name="gimbal_bt_off">Bluetooth is off.</string>

@@ -76,6 +76,8 @@ object Errors {
     const val GIMBAL_UNAVAILABLE = "gimbal_unavailable"
     const val GIMBAL_NOT_ARMED = "gimbal_not_armed"
     const val GIMBAL_FAULT = "gimbal_fault"
+    /** Connected, but no valid (CRC-checked) frame has arrived from the gimbal yet: motion stays locked. */
+    const val GIMBAL_UNVERIFIED = "gimbal_unverified"
     const val RECORDING_ACTIVE = "recording_active"
     const val STORAGE_FULL = "storage_full"
     const val INTERNAL = "internal"

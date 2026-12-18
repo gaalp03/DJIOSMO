@@ -93,6 +93,7 @@ private fun DiagScreen(vm: DiagViewModel, switchLanguage: () -> Unit) {
     val link by vm.driver.link.collectAsState()
     val report by vm.driver.report.collectAsState()
     val stats by vm.driver.stats.collectAsState()
+    val writes by vm.driver.writes.collectAsState()
     val battery by vm.driver.battery.collectAsState()
     val candidate by vm.driver.candidateAttitude.collectAsState()
     val armed by vm.armed.collectAsState()
@@ -164,6 +165,7 @@ private fun DiagScreen(vm: DiagViewModel, switchLanguage: () -> Unit) {
         }
         item {
             Section(stringResource(R.string.sec_conn)) {
+                Note(stringResource(R.string.read_only_note), Lumaia.Accent)
                 KeyValue(stringResource(R.string.link_state), linkText(link) + (vm.driver.deviceName?.let { " · $it" } ?: ""))
                 KeyValue(stringResource(R.string.mtu), report?.mtu?.toString() ?: "–")
                 val verdictText = when {
@@ -176,6 +178,7 @@ private fun DiagScreen(vm: DiagViewModel, switchLanguage: () -> Unit) {
                 Text(stringResource(R.string.verdict), color = Lumaia.Muted, fontSize = 12.sp)
                 Note(verdictText, if (report?.verdict == ProtocolVerdict.CANDIDATE) Lumaia.Ok else if (report == null) Lumaia.Muted else Lumaia.Bad)
                 Note(stringResource(R.string.notify_stats, stats.chunks, stats.frames, stats.crcOk, stats.crcBad))
+                Note(stringResource(R.string.writes, writes.written, writes.blocked), if (writes.written == 0) Lumaia.Ok else Lumaia.Warn)
                 battery?.let { KeyValue(stringResource(R.string.battery), "${it.level}%" + if (it.charging) " · " + stringResource(R.string.charging) else "") }
                 report?.let { r ->
                     Text(stringResource(R.string.services), color = Lumaia.Muted, fontSize = 12.sp)
@@ -202,7 +205,8 @@ private fun DiagScreen(vm: DiagViewModel, switchLanguage: () -> Unit) {
         }
         item {
             Section(stringResource(R.string.sec_motor)) {
-                val allowed = link == GimbalLink.CONNECTED && report?.verdict == ProtocolVerdict.CANDIDATE
+                // Same rule as DiagViewModel.readOnlyPassed(): framing proven by valid frames from the gimbal.
+                val allowed = link == GimbalLink.CONNECTED && report?.verdict == ProtocolVerdict.CANDIDATE && stats.crcOk > 0
                 if (!allowed) { Note(stringResource(R.string.motor_locked)); return@Section }
                 Ack(stringResource(R.string.ack_mount), ack1) { ack1 = it }
                 Ack(stringResource(R.string.ack_space), ack2) { ack2 = it }

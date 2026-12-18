@@ -4,6 +4,7 @@ import android.content.Context
 import app.lumaia.core.gimbal.DumlStreamParser
 import app.lumaia.core.gimbal.OsmoMobileProtocol
 import app.lumaia.core.gimbal.OsmoMobileProtocol.RotationMode
+import app.lumaia.core.gimbal.WriteGate
 import app.lumaia.core.gimbal.toHex
 import app.lumaia.core.model.GimbalCaps
 import app.lumaia.core.motion.Attitude
@@ -43,6 +44,10 @@ data class OsmoTuning(
  * (github.com/alkersan/om-research), which was tested by its author on OM2/OM3/OM4 – NOT on the
  * Osmo Mobile SE. Nothing here is endorsed by DJI. The driver never sends anything until the
  * protocol service is found, and the motion engine only uses it after an explicit user "arm".
+ *
+ * Listen-only by default ([WriteGate]): after connecting it only subscribes to notifications (the
+ * standard CCCD descriptor write) and decodes what the gimbal sends. Movement frames are refused
+ * until [motionAllowed] is set by an explicit arm, and a stop is written only if movement was sent.
  */
 class OsmoMobileBleDriver(
     context: Context,
@@ -79,6 +84,20 @@ class OsmoMobileBleDriver(
     val message: StateFlow<String?> = _message
     @Volatile var address: String? = null; private set
     val deviceName: String? get() = session.deviceName
+
+    private val gate = WriteGate()
+    private val _writes = MutableStateFlow(WriteGate.Counts())
+    /** Protocol frames written to / held back from the gimbal since the app started. */
+    val writes: StateFlow<WriteGate.Counts> = _writes
+
+    /** Movement frames pass only while true. Set by an explicit arm; cleared on every (re)connection. */
+    var motionAllowed: Boolean
+        get() = gate.motionAllowed
+        set(value) {
+            if (gate.motionAllowed == value) return
+            gate.motionAllowed = value
+            log.i(if (value) "motion frames ALLOWED (armed)" else "listen-only (motion frames blocked)")
+        }
 
     private val parser = DumlStreamParser()
     private var reconnects = 0
@@ -129,12 +148,15 @@ class OsmoMobileBleDriver(
             log.w("Osmo protocol characteristics not found – the driver stays passive.")
             return
         }
+        gate.linkReset()
         session.subscribe(SERVICE, NOTIFY)
+        log.i("listen-only: subscribed to notifications, no command frame is sent until motion is armed")
         reconnects = 0
         _link.value = GimbalLink.CONNECTED
     }
 
     private fun onLost(st: GattSession.State) {
+        gate.linkReset()
         _attitude.value = null
         if (userDisconnect) { _link.value = GimbalLink.DISCONNECTED; return }
         val addr = address
@@ -164,9 +186,16 @@ class OsmoMobileBleDriver(
 
     // ------------------------------------------------------------------ motion
 
-    private fun send(frame: ByteArray, motion: Boolean, label: String): Boolean {
+    private fun send(frame: ByteArray, motion: Boolean, label: String, kind: WriteGate.Kind = WriteGate.Kind.MOTION): Boolean {
         if (_link.value != GimbalLink.CONNECTED) return false
         val r = _report.value ?: return false
+        val allowed = gate.tryWrite(kind)
+        _writes.value = gate.counts()
+        if (!allowed) {
+            if (kind == WriteGate.Kind.MOTION) log.w("listen-only: '$label' frame blocked (not armed)")
+            else log.i("listen-only: stop not sent – no movement frame was sent on this link")
+            return false
+        }
         for (part in OsmoMobileProtocol.chunk(frame, session.mtu))
             session.write(SERVICE, WRITE, part, noResponse = r.writeNoResponse, motion = motion, label = label)
         return true
@@ -186,7 +215,7 @@ class OsmoMobileBleDriver(
         send(angleFrame(yaw, pitch, roll, durationMs, RotationMode.RELATIVE), false, "rel")
 
     override fun stop(): Boolean {
-        val ok = send(OsmoMobileProtocol.rotateFrame(0, 0, 0, RotationMode.SPEED, 1), true, "stop")
+        val ok = send(OsmoMobileProtocol.rotateFrame(0, 0, 0, RotationMode.SPEED, 1), true, "stop", WriteGate.Kind.STOP)
         if (ok) log.i("stop sent")
         return ok
     }

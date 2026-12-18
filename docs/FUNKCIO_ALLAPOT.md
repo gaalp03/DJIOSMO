@@ -85,6 +85,7 @@ monitor/hálózati/óra oldal, OBS-vevő WebSocket, rossz OBS-kulcs → 403, tok
 | Funkció | Állapot | Megjegyzés |
 |---|---|---|
 | Bluetooth diagnosztikai APK (keresés, GATT, értékelés, napló export) | 🟡 | |
+| Csak-olvasó kapu: élesítésig egyetlen parancskeret sem megy a gimbalnak; ARM csak érvényes CRC-jű keretek után | ✅ / 🟡 | kapu-logika unit tesztelve (`WriteGateTest`); valós gimbalon még nem futott |
 | Dokumentált motorparancsok tesztje a diagnosztikában | 🧪 | nem hivatalos protokoll |
 | Motorvezérlés OM SE-n | 🧪 | **nem igazolt** – a diagnosztika dönti el |
 | Analóg joystick, változtatható sebesség, érzékenység, expo, holtjáték, invertálás | ✅ / 🧪 | logika unit tesztelve; a valós mozgás kísérleti |

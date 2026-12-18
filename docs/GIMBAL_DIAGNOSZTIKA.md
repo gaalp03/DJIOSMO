@@ -28,15 +28,20 @@ Ha nincs találat: Bluetooth be, „Közeli eszközök” engedély, Mimo bezár
 |---|---|---|
 | **NOT_FOUND** | nincs FFF0 szolgáltatás | ezzel a módszerrel **nincs motorvezérlés**; a Lumaia Remote passzív marad. Riport mentése és megosztása. |
 | **PARTIAL** | FFF0 van, de FFF4 (értesítés) vagy FFF5 (írás) hiányzik/más | motorvezérlés nem javasolt; riport. |
-| **CANDIDATE** | FFF0/FFF4/FFF5 megvan | még nem bizonyíték; várj néhány másodpercet az értesítésekre |
-| **DUML_CONFIRMED** | a gimbal érvényes CRC-jű DUML kereteket küld | a keretezés egyezik a leírással – mehet a motorteszt |
+| **CANDIDATE** | FFF0/FFF4/FFF5 megvan | még nem bizonyíték; várj néhány másodpercet az értesítésekre. A motorteszt még zárva. |
+| **DUML_CONFIRMED** | a gimbal érvényes CRC-jű DUML kereteket küld | a csak-olvasó vizsgálat sikeres, a keretezés egyezik a leírással – a motorteszt feloldódik |
 
 Az „Értesítések” sor mutatja: hány keret jött, hány CRC-helyes / hibás. Ha jön akku-adat, az is megjelenik.
+
+**Csak olvasás:** élesítésig az APK csak hallgat. Az egyetlen írás a szabványos Bluetooth értesítés-feliratkozás
+(CCCD leíró), ami nem gimbal parancs. A „Gimbalnak küldött parancskeretek” sor ezt bizonyítja: élesítés előtt **0**.
+A „visszatartva” szám azt mutatja, hányszor akadályozta meg a kapu, hogy parancs menjen ki (pl. leválasztáskor,
+háttérbe váltáskor nem küld felesleges stop-parancsot, ha előtte nem volt mozgás).
 
 ## 3. Szögvisszajelzés (nem igazolt)
 
 A nyilvános leírás nem dokumentálja a szögjelentést; az APK egy **feltételezett** dekódolást mutat.
-Fordítsd kézzel lassan a gimbalt (vagy a motorteszt közben figyeld):
+Fordítsd el lassan a markolatot, vagy mozgasd a gimbalt a saját joystickjával (élesítés nem kell):
 - ha a kijelzett yaw/pitch/roll követi a valós mozgást → **„A szögek követik a valós mozgást”**;
 - ha nem → **„Nem egyeznek”**.
 
@@ -45,10 +50,10 @@ Enélkül a rendszer becsült pozícióval dolgozik (presetek, határok kevésb�
 
 ## 4. Kézi motorteszt (kísérleti)
 
-Csak CANDIDATE vagy DUML_CONFIRMED értékelésnél érhető el.
+Csak DUML_CONFIRMED értékelésnél érhető el: az FFF0/FFF4/FFF5 megvan **és** a „CRC jó” szám nagyobb mint 0. Addig az élesítés gomb meg sem jelenik, és a háttérlogika is elutasítja.
 
 1. Pipáld ki mindhárom nyilatkozatot (rögzítés, szabad mozgástér, kísérleti protokoll + ismert hardverhiba).
-2. **Élesítés.** A nagy piros **STOP** mindig látható; megnyomása azonnal nulla sebességet küld kétszer, és hatástalanít.
+2. **Élesítés.** A nagy piros **STOP** mindig látható; megnyomása azonnal nulla sebességet küld kétszer (ha előtte volt mozgás), és hatástalanít.
 3. Állíts be kis sebességet (pl. 5 °/s).
 4. **Tartsd lenyomva** a Balra / Jobbra / Fel / Le gombot. Elengedéskor azonnal leáll; egyhuzamban legfeljebb 3 másodpercig mozog.
 5. Minden próba után rögzítsd a megfigyelést: *Mozgott, jó irányba* / *rossz irányba* / *Nem mozdult* / *Hibás / rángatott*.

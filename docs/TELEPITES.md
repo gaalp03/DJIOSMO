@@ -26,6 +26,8 @@ APK-k: `app/build/outputs/apk/debug/app-debug.apk`, `diagnostics/build/outputs/a
 
 ## 3. Telepítés a telefonra
 
+**0) Fordítás nélkül:** a kész APK-k a GitHub Release-ben vannak – lásd [HARDVER_TESZT.md](HARDVER_TESZT.md) 1–2. lépés.
+
 **A) USB-n (ajánlott):** Telefonon *Beállítások → A telefon névjegye → Szoftverinformáció → Buildszám* 7× koppintás → *Fejlesztői beállítások → USB-hibakeresés* be. Utána `.\build.ps1 -Install`.
 
 **B) Fájlként:** másold át a két APK-t (USB, Quick Share), nyisd meg a *Saját fájlok* appban, és engedélyezd az „Ismeretlen alkalmazások telepítése” opciót a fájlkezelőnek.

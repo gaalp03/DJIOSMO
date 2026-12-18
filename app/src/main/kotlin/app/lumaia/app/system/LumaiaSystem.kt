@@ -516,7 +516,7 @@ class LumaiaSystem(private val ctx: Context) : RemoteBackend {
         "gimbal.estop" -> { motion.emergencyStop(); motion.clearTrackingDemand(); ok }
         "gimbal.rearm" -> { motion.rearm(); ok }
         "gimbal.arm" -> armGimbal()
-        "gimbal.disarm" -> { motion.disarm(); ok }
+        "gimbal.disarm" -> { motion.disarm(); osmo.motionAllowed = false; ok }
         "gimbal.recenter" -> gimbalMove { motion.recenter() }
         "gimbal.home" -> { motion.setHome(); ok }
         "gimbal.automation.stop" -> { motion.stopAutomation(); ok }
@@ -591,8 +591,13 @@ class LumaiaSystem(private val ctx: Context) : RemoteBackend {
 
     private fun armGimbal(): CommandResult {
         if (osmo.link.value != GimbalLink.CONNECTED) return CommandResult.fail(Errors.GIMBAL_UNAVAILABLE)
+        // Same rule as the diagnostic app: motion only after valid frames proved the framing (read-only phase).
+        if (osmo.stats.value.crcOk == 0) return CommandResult.fail(Errors.GIMBAL_UNVERIFIED)
+        osmo.motionAllowed = true
         motion.arm()
-        return if (motion.snapshot().armed) ok else CommandResult.fail(Errors.GIMBAL_FAULT)
+        if (motion.snapshot().armed) return ok
+        osmo.motionAllowed = false
+        return CommandResult.fail(Errors.GIMBAL_FAULT)
     }
 
     private fun parseSteps(a: JsonObject): List<Triple<PoseDto, Int, Int>>? {

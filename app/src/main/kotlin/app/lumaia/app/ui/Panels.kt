@@ -130,6 +130,7 @@ fun GimbalPanel(system: LumaiaSystem, st: SystemState) {
     var units by remember { mutableStateOf(system.osmo.tuning.speedUnitsPerDps) }
     var verified by remember { mutableStateOf(system.osmo.tuning.attitudeVerified) }
     var permOk by remember { mutableStateOf(BlePermissions.granted(ctx)) }
+    val notify by system.osmo.stats.collectAsState()
     LaunchedEffect(Unit) { while (true) { permOk = BlePermissions.granted(ctx); delay(1000) } }
 
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -159,11 +160,12 @@ fun GimbalPanel(system: LumaiaSystem, st: SystemState) {
             }
         }
 
+        if (g.link == "connected" && notify.crcOk == 0) Note(stringResource(R.string.gimbal_unverified), Lumaia.Warn)
         if (g.link == "connected") Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             when {
                 g.estop || g.fault != null -> PrimaryButton(stringResource(R.string.gimbal_rearm), { system.runLocal("gimbal.rearm") }, color = Lumaia.Warn)
                 g.armed -> GhostButton(stringResource(R.string.gimbal_disarm), { system.runLocal("gimbal.disarm") })
-                else -> PrimaryButton(stringResource(R.string.gimbal_arm), { system.runLocal("gimbal.arm") }, color = Lumaia.Ok)
+                else -> PrimaryButton(stringResource(R.string.gimbal_arm), { system.runLocal("gimbal.arm") }, color = Lumaia.Ok, enabled = notify.crcOk > 0)
             }
             PrimaryButton(stringResource(R.string.gimbal_estop), { system.runLocal("gimbal.estop") }, color = Lumaia.Rec)
             GhostButton(stringResource(R.string.gimbal_recenter), { system.runLocal("gimbal.recenter") }, enabled = g.armed && !g.estop)

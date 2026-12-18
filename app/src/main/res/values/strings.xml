@@ -69,7 +69,7 @@
 
     <!-- gimbal -->
     <string name="gimbal_title">Gimbal (DJI Osmo Mobile SE)</string>
-    <string name="gimbal_warning">Kísérleti, nem hivatalos Bluetooth protokoll (alkersan/om-research). Az Osmo Mobile SE-n nincs ellenőrizve. Előtte zárd be a DJI Mimo alkalmazást. A motorvezérlés csak a diagnosztikai teszt után és élesítve (ARM) működik.</string>
+    <string name="gimbal_warning">Kísérleti, nem hivatalos Bluetooth protokoll (alkersan/om-research). Az Osmo Mobile SE-n nincs ellenőrizve. Előtte zárd be a DJI Mimo alkalmazást. A motorvezérlés csak élesítve (ARM) működik, és csak akkor élesíthető, ha a gimbal már érvényes CRC-jű kereteket küldött. Előtte futtasd le a diagnosztikai APK tesztjét.</string>
     <string name="gimbal_scan">Keresés</string>
     <string name="gimbal_scanning">Keresés…</string>
     <string name="gimbal_connect">Csatlakozás</string>
@@ -86,6 +86,7 @@
     <string name="gimbal_units">Sebesség-egység: %1$.1f egység / (°/s)</string>
     <string name="gimbal_attitude_verified">A szöghelyzet-visszajelzést ellenőriztem a diagnosztikában</string>
     <string name="gimbal_attitude_note">Csak akkor kapcsold be, ha a diagnosztikai APK-ban a kijelzett szögek megegyeztek a valós mozgással.</string>
+    <string name="gimbal_unverified">A gimbal még nem küldött érvényes (CRC-helyes) keretet. Addig csak hallgatunk, az ARM zárva.</string>
     <string name="gimbal_fault">Hiba: %1$s</string>
     <string name="gimbal_need_perm">Bluetooth engedély szükséges.</string>
     <string name="gimbal_bt_off">A Bluetooth ki van kapcsolva.</string>

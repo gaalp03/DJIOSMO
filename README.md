@@ -11,7 +11,16 @@ Felhő, előfizetés és internet nélkül működik. Az OBS-integráció opcion
 > igazolt – ezért kísérleti, és csak a diagnosztikai APK-val elvégzett teszt után használható.
 > Részletek: [docs/FUNKCIO_ALLAPOT.md](docs/FUNKCIO_ALLAPOT.md), [docs/HARDVER_KOMPATIBILITAS.md](docs/HARDVER_KOMPATIBILITAS.md).
 
-## Gyors kezdés
+## Letöltés fordítás nélkül
+
+Kész APK-k a GitHub Release-ben, közvetlenül a telefonra tölthetők:
+
+- [Lumaia-Remote.apk](https://github.com/gaalp03/DJIOSMO/releases/download/v1.0.0-hwtest.1/Lumaia-Remote.apk) – fő app
+- [Lumaia-Diagnostics.apk](https://github.com/gaalp03/DJIOSMO/releases/download/v1.0.0-hwtest.1/Lumaia-Diagnostics.apk) – gimbal Bluetooth diagnosztika
+
+Hardverteszt lépésről lépésre: [docs/HARDVER_TESZT.md](docs/HARDVER_TESZT.md)
+
+## Gyors kezdés (saját build)
 
 1. **Build (Windows):** dupla katt a `build.bat`-ra → kész APK-k a `dist\` mappában.
    (Linux/macOS: `./gradlew assembleDebug`.) Részletek: [docs/TELEPITES.md](docs/TELEPITES.md)
@@ -37,6 +46,7 @@ Ha a 8080-as port foglalt, a szerver a 8081–8090 közül az első szabadot has
 | [docs/TELEPITES.md](docs/TELEPITES.md) | Build, telepítés, első indítás, párosítás, Samsung-beállítások |
 | [docs/OBS_UTMUTATO.md](docs/OBS_UTMUTATO.md) | OBS Studio beállítása lépésről lépésre |
 | [docs/HIBAELHARITAS.md](docs/HIBAELHARITAS.md) | Hibaelhárítás (hálózat, kliens-izoláció, stream, gimbal, melegedés) |
+| [docs/HARDVER_TESZT.md](docs/HARDVER_TESZT.md) | **Hardverteszt lépésről lépésre** (letöltés, telepítés, csak-olvasó Bluetooth teszt, motorteszt, kamera, 35 m) |
 | [docs/GIMBAL_DIAGNOSZTIKA.md](docs/GIMBAL_DIAGNOSZTIKA.md) | A Bluetooth diagnosztikai APK használata, a motorteszt biztonságos menete |
 | [docs/HARDVER_KOMPATIBILITAS.md](docs/HARDVER_KOMPATIBILITAS.md) | Kompatibilitási jelentés: mi igazolt, mi nem, forrásokkal |
 | [docs/FUNKCIO_ALLAPOT.md](docs/FUNKCIO_ALLAPOT.md) | Funkciónkénti állapot: tesztelt / hardverteszte vár / kísérleti / nem támogatott / nincs kész |

@@ -49,7 +49,7 @@ de a késleltetett csomagot nem küldi újra, így egy elavult joystick-érték 
 
 Csak az aktív vezérlő küldheti, kivéve: `gimbal.estop` és `stream.keyframe` (minden párosított eszköz). OBS-kliens csak `stream.keyframe`.
 Hibakódok: `not_controller`, `unknown_command`, `bad_args`, `unsupported`, `busy`, `not_ready`, `gimbal_unavailable`,
-`gimbal_not_armed`, `gimbal_fault`, `recording_active`, `storage_full`, `internal`.
+`gimbal_not_armed`, `gimbal_fault`, `gimbal_unverified` (nincs még érvényes keret a gimbalról), `recording_active`, `storage_full`, `internal`.
 
 | Csoport | Parancs → argumentumok |
 |---|---|
