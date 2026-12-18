@@ -13,12 +13,20 @@
 <link rel="icon" href="/static/img/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/css/app.css">
 <link rel="stylesheet" href="/static/css/control.css">
+<link rel="stylesheet" href="/static/css/hud.css">
 <title>Lumaia Remote</title>
 </head>
 <body class="ctl">
 <div id="app">
   <header id="topbar">
     <div class="tb-group" id="connPill"><span class="dot" id="connDot"></span><span id="connText" data-i18n="conn.connecting">Kapcsolódás…</span></div>
+    <div class="tb-group" id="camGroup">
+      <span class="tb-item"><b class="num" id="sRes">–</b></span>
+      <span class="tb-item"><small>ISO</small><b class="num" id="sIso">–</b></span>
+      <span class="tb-item"><b class="num" id="sShutter">–</b></span>
+      <span class="tb-item c2"><b class="num" id="sWb">–</b></span>
+      <span class="tb-item c2"><b class="num" id="sAf">–</b></span>
+    </div>
     <div class="tb-group" id="recPill"><span class="dot rec"></span><span class="num" id="recTime">00:00</span></div>
     <div class="tb-group opt">
       <span class="tb-item"><small data-i18n="tb.fps">FPS</small><b class="num" id="sFps">–</b></span>

@@ -174,6 +174,7 @@ class LumaiaSystem(private val ctx: Context) : RemoteBackend {
         webrtc = runCatching { WebRtcEngine(ctx, audio) }.onFailure { streamError = it.message ?: "init_failed"; Log.e(TAG, "WebRTC init", it) }.getOrNull()
         webrtc?.let { w ->
             w.rotationProvider = { camera.frameRotation() }
+            w.lensProvider = { app.lumaia.streaming.LensOrientation(camera.activeSensorOrientation(), camera.activeLensIsFront()) }
             w.analysisSink = AnalysisSink { bmp, rot, ts -> tracking.analyze(bmp, rot, ts) }
             w.streamAudio = streamAudio
             applyBitrateCap()
@@ -195,7 +196,9 @@ class LumaiaSystem(private val ctx: Context) : RemoteBackend {
         }.also { if (it.canDetectOrientation()) it.enable() }
         device.start()
         network.start()
+        network.preferredIp = prefs.getString("net.ip")
         server.start().let { port -> network.port = port; Log.i(TAG, "server on port $port") }
+        _serverReady.value = true
         tickExec.scheduleAtFixedRate({ runCatching { tick() }.onFailure { Log.e(TAG, "tick", it) } }, 50, motion.tickMs, TimeUnit.MILLISECONDS)
         scope.launch { stateLoop() }
         scope.launch { telemetryLoop() }
@@ -491,7 +494,7 @@ class LumaiaSystem(private val ctx: Context) : RemoteBackend {
             a.float("y")?.let { e = e.copy(y = it.coerceIn(-1f, 1f)) }
             setEptz(e); ok
         }
-        "camera.orientation" -> { when (a.str("mode")) { "auto" -> camera.orientationOverride = null; "landscape" -> camera.orientationOverride = 90; "portrait" -> camera.orientationOverride = 0; else -> return bad() }
+        "camera.orientation" -> { when (a.str("mode")) { "auto" -> camera.orientationLock = null; "landscape", "portrait" -> camera.orientationLock = a.str("mode"); else -> return bad() }
             savePref("camera.orientation", a.str("mode")); ok }
 
         // ---- recording / photo
@@ -649,6 +652,15 @@ class LumaiaSystem(private val ctx: Context) : RemoteBackend {
 
     // ---------------------------------------------------------------- local (phone UI) helpers
 
+    private val _serverReady = kotlinx.coroutines.flow.MutableStateFlow(false)
+    /** True once the local web server accepts connections (the pairing QR is only useful then). */
+    val serverReady: StateFlow<Boolean> = _serverReady
+
+    /** Which local address the pairing QR shows; null = automatic (Wi-Fi first, then the phone's hotspot). */
+    fun setPreferredAddress(ip: String?) {
+        network.preferredIp = ip; savePref("net.ip", ip); network.refresh()
+    }
+
     fun setDimmed(on: Boolean) { dimmed = on; onDimChanged?.invoke(on) }
     fun isDimmed() = dimmed
 
@@ -689,7 +701,7 @@ class LumaiaSystem(private val ctx: Context) : RemoteBackend {
         prefs.getString("camera.wb")?.let { camera.setWbMode(it) }
         prefs.getString("camera.kelvin")?.toIntOrNull()?.let { camera.setWbKelvin(it) }
         prefs.getString("camera.ev")?.toIntOrNull()?.let { camera.setEv(it) }
-        when (prefs.getString("camera.orientation")) { "landscape" -> camera.orientationOverride = 90; "portrait" -> camera.orientationOverride = 0 }
+        prefs.getString("camera.orientation")?.takeIf { it == "landscape" || it == "portrait" }?.let { camera.orientationLock = it }
     }
 
     companion object {

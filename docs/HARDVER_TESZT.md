@@ -108,12 +108,18 @@ Rángatás, zaj vagy magától induló mozgás esetén: **STOP**, szükség eset
 1. Lépj ki a Diag appból. Nyisd meg a **Lumaia Remote**-ot, és engedélyezd: Kamera, Mikrofon, Értesítések, Közeli eszközök.
 2. **Hálózat:** Windows laptopon *Beállítások → Hálózat és internet → Mobil hozzáférési pont* (lehetőleg 5 GHz),
    vagy közös Wi-Fi. A telefon és az iPhone / iPad ugyanazon a hálózaton legyen.
-3. A telefonon *Csatlakozás* → **QR – vezérlő**. iPhone kamerával olvasd be → Safari megnyitja a vezérlőt.
-4. Ellenőrizd: van kép; integetéssel nézd a késést; *Felvétel* indítás / leállítás; *Fotó*; zoom; *Objektív* váltás.
-5. **Wi-Fi-kiesés:** felvétel közben kapcsold ki a hotspotot 10 másodpercre, majd vissza. A felvételnek folytatódnia kell
+3. Első indításkor a párosító ablak magától feljön (később: **QR** gomb a felső sáv jobb szélén).
+   *Vezérlő* QR → iPhone kamerával olvasd be → Safari megnyitja a vezérlőt.
+   Ha a telefon Wi-Fi-n is van és saját hotspotot is ad, a *Melyik hálózat címe?* résznél válaszd azt, amelyiken az iPhone van.
+4. **Képarány (1.1.0 javítás):** tarts a kamera elé egy kör alakú tárgyat (tányér, óra) – a képen is körnek kell lennie,
+   álló és fekvő helyzetben is. *Beállítások → Kijelző* alján látod: `Képkocka 1920×1080 · előnézet …° · stream …° · kijelző …°`
+   és alatta `OS: 90° → OK`. Erről a sorról küldj képet. Dupla koppintás a képre: FIT ↔ FILL.
+5. Ellenőrizd: van kép az iPhone-on is (nem elforgatott, nem nyújtott); integetéssel nézd a késést; *Felvétel* indítás / leállítás;
+   *Fotó*; zoom; kameraváltás. A felvett videót nézd meg a Galériában is (arány, forgatás).
+6. **Wi-Fi-kiesés:** felvétel közben kapcsold ki a hotspotot 10 másodpercre, majd vissza. A felvételnek folytatódnia kell
    (a fájl: *Galéria* / `Movies/LumaiaRemote`).
-6. **iPad nézőként:** *Csatlakozás* → **QR – csak nézőként** → beolvasás. A néző nem tud vezérelni.
-7. **35 m-es teszt:** a [HALOZATI_TESZT.md](HALOZATI_TESZT.md) szerint (`/tools/network` oldal az iPhone-on).
+7. **iPad nézőként:** **QR** → *Csak néző* → beolvasás. A néző nem tud vezérelni.
+8. **35 m-es teszt:** a [HALOZATI_TESZT.md](HALOZATI_TESZT.md) szerint (`/tools/network` oldal az iPhone-on).
 
 ## 6. D. teszt – gimbal a fő appban (csak ha a B. teszt jó volt)
 
@@ -130,6 +136,7 @@ Rángatás, zaj vagy magától induló mozgás esetén: **STOP**, szükség eset
 
 - az A. és B. teszt riportját (`Letöltések/LumaiaRemote/lumaia-gimbal-….txt`) – a tartalmát bemásolhatod ide a chatbe;
 - képernyőképet a *2. Kapcsolat és szolgáltatások* részről;
+- képernyőképet a Lumaia Remote *Beállítások → Kijelző* soráról (képkocka / forgatás / OS);
 - pár sort arról, mi működött és mi nem a C. és D. tesztben (késés, kép, felvétel, Wi-Fi-kiesés, 35 m).
 
 Ezek alapján frissítem a [hardver-kompatibilitási jelentést](HARDVER_KOMPATIBILITAS.md) és a [funkció-állapot listát](FUNKCIO_ALLAPOT.md).

@@ -58,6 +58,9 @@ class NetworkMonitor(private val context: Context) {
 
     data class Address(val iface: String, val ip: String)
 
+    /** Address chosen by the user for the pairing QR (e.g. the phone's own hotspot while also on Wi-Fi). */
+    @Volatile var preferredIp: String? = null
+
     fun addresses(): List<Address> = runCatching {
         NetworkInterface.getNetworkInterfaces().toList().filter { it.isUp && !it.isLoopback }.flatMap { ni ->
             ni.inetAddresses.toList().filterIsInstance<Inet4Address>().filter { it.isSiteLocalAddress }
@@ -76,7 +79,7 @@ class NetworkMonitor(private val context: Context) {
 
     fun refresh() {
         val list = addresses()
-        val ip = primaryIp(list)
+        val ip = preferredIp?.takeIf { p -> list.any { it.ip == p } } ?: primaryIp(list)
         @Suppress("DEPRECATION")
         val info = wifiInfo ?: runCatching { wifi.connectionInfo }.getOrNull()
         val connected = info != null && info.networkId != -1 || list.any { it.iface.startsWith("wlan") }

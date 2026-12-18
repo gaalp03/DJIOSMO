@@ -55,35 +55,9 @@ private fun args(vararg kv: Pair<String, Any>) = buildJsonObject {
 // ------------------------------------------------------------------ pairing
 
 @Composable
-fun PairPanel(system: LumaiaSystem, st: SystemState, sessions: SessionSnapshot) {
+fun PairManagement(system: LumaiaSystem, st: SystemState, sessions: SessionSnapshot, base: String?) {
     var rev by remember { mutableIntStateOf(0) }
-    val ip = st.network.ip
-    val base = ip?.let { "http://$it:${st.network.port}" }
-    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Note(stringResource(R.string.pair_step1))
-        Note(stringResource(R.string.pair_step2))
-        if (base == null) { Note(stringResource(R.string.pair_no_ip), Lumaia.Warn); return@Column }
-        val pin = remember(rev) { system.auth.pin }
-        val ctl = remember(rev, base) { qrBitmap("$base/pair#k=${system.auth.controlSecret}") }
-        val view = remember(rev, base) { qrBitmap("$base/pair?view=1#k=${system.auth.viewSecret}") }
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Image(ctl, null, Modifier.size(190.dp).background(Color.White, RoundedCornerShape(8.dp)))
-                Text(stringResource(R.string.pair_qr_control), color = Lumaia.Accent, fontSize = 12.sp)
-            }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Image(view, null, Modifier.size(130.dp).background(Color.White, RoundedCornerShape(8.dp)))
-                Text(stringResource(R.string.pair_qr_view), color = Lumaia.Muted, fontSize = 12.sp)
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(stringResource(R.string.pair_url), color = Lumaia.Muted, fontSize = 12.sp)
-                Text(base, color = Lumaia.Text, fontSize = 18.sp, fontFamily = Lumaia.Mono)
-                Text(stringResource(R.string.pair_pin), color = Lumaia.Muted, fontSize = 12.sp)
-                Text(pin.chunked(3).joinToString(" "), color = Lumaia.Text, fontSize = 34.sp, fontFamily = Lumaia.Mono, fontWeight = FontWeight.Bold)
-                GhostButton(stringResource(R.string.pair_rotate_pin), { system.auth.rotatePin(); rev++ })
-            }
-        }
-
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Section(stringResource(R.string.pair_connected)) {
             sessions.clients.forEach { c ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -108,7 +82,7 @@ fun PairPanel(system: LumaiaSystem, st: SystemState, sessions: SessionSnapshot) 
         Section(stringResource(R.string.obs_title)) {
             val obs = system.obsModule
             if (obs == null) Note(stringResource(R.string.obs_missing)) else {
-                val url = remember(rev, base) { obs.describe(base)["url"] ?: "" }
+                val url = remember(rev, base) { base?.let { obs.describe(it)["url"] } ?: "" }
                 Text(stringResource(R.string.obs_url), color = Lumaia.Muted, fontSize = 12.sp)
                 Text(url, color = Lumaia.Text, fontSize = 13.sp, fontFamily = Lumaia.Mono)
                 Note(stringResource(R.string.obs_hint))
@@ -188,10 +162,11 @@ fun GimbalPanel(system: LumaiaSystem, st: SystemState) {
 // ------------------------------------------------------------------ settings
 
 @Composable
-fun SettingsPanel(system: LumaiaSystem, st: SystemState, onQuit: () -> Unit, onLanguage: (String?) -> Unit) {
+fun SettingsPanel(system: LumaiaSystem, st: SystemState, onQuit: () -> Unit, onLanguage: (String?) -> Unit, header: @Composable () -> Unit = {}) {
     var maxMbps by remember { mutableStateOf(system.userMaxKbps / 1000f) }
     var thermal by remember { mutableStateOf(system.thermalAuto) }
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        header()
         Section(stringResource(R.string.set_language)) {
             Chips(listOf("hu" to stringResource(R.string.set_lang_hu), "en" to stringResource(R.string.set_lang_en)), null, { onLanguage(it) })
         }

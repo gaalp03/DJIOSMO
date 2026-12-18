@@ -13,8 +13,8 @@ android {
         applicationId = "app.lumaia.remote"
         minSdk = 29
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
         // The Galaxy S21 FE is arm64. Pass -Plumaia.allAbis=true for a universal APK (emulators, 32-bit phones).
         if (providers.gradleProperty("lumaia.allAbis").orNull != "true") ndk { abiFilters += listOf("arm64-v8a") }
     }
@@ -35,7 +35,16 @@ android {
         }
         jniLibs { useLegacyPackaging = false }
     }
-    testOptions { unitTests.isReturnDefaultValues = true }
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+        // Robolectric renders the real Compose UI on the JVM (screenshots + layout checks, no emulator needed).
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            it.maxHeapSize = "3g"
+            it.systemProperty("robolectric.graphicsMode", "NATIVE")
+            it.systemProperty("lumaia.shots", rootProject.layout.buildDirectory.dir("ui-shots").get().asFile.absolutePath)
+        }
+    }
 }
 kotlin { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }
 
@@ -59,4 +68,6 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-service:2.9.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation("androidx.test:core:1.6.1")
 }

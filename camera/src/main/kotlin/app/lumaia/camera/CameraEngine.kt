@@ -1,5 +1,6 @@
 package app.lumaia.camera
 
+import app.lumaia.core.geometry.CameraRotation
 import android.annotation.SuppressLint
 import android.content.ContentValues
 import android.content.Context
@@ -80,9 +81,9 @@ class CameraEngine(private val context: Context, val catalog: CameraCatalog, val
     private var zoomTicking = false
 
     /** Physical device orientation (0/90/180/270) from the app's orientation listener. */
-    @Volatile var deviceOrientation = 90
-    /** null = automatic; otherwise a fixed device orientation (useful when the gimbal points steeply up/down). */
-    @Volatile var orientationOverride: Int? = null
+    @Volatile var deviceOrientation = 270
+    /** null = automatic; "landscape" / "portrait" lock the stream orientation family (see [CameraRotation.locked]). */
+    @Volatile var orientationLock: String? = null
     var onError: ((String) -> Unit)? = null
     var onPhoto: ((String?) -> Unit)? = null
 
@@ -113,12 +114,24 @@ class CameraEngine(private val context: Context, val catalog: CameraCatalog, val
     /** Clockwise rotation a viewer must apply to camera frames (also the JPEG/MP4 orientation). */
     fun frameRotation(): Int {
         val id = lensId ?: return 0
-        val sensor = catalog.get(id, CameraCharacteristics.SENSOR_ORIENTATION) ?: 90
-        val front = catalog.get(id, CameraCharacteristics.LENS_FACING) == CameraMetadata.LENS_FACING_FRONT
-        var dev = ((orientationOverride ?: deviceOrientation) + 45) / 90 * 90 % 360
-        if (front) dev = -dev
-        return (sensor + dev + 360) % 360
+        return CameraRotation.stream(sensorOrientation(id), CameraRotation.locked(orientationLock, deviceOrientation), isFront(id))
     }
+
+    /**
+     * Clockwise rotation for drawing frames upright on this phone's screen, from the display rotation
+     * (0/90/180/270). Independent of the orientation override and of the physical orientation sensor.
+     */
+    fun previewRotation(displayRotationDeg: Int): Int {
+        val id = lensId ?: return 0
+        return CameraRotation.preview(sensorOrientation(id), displayRotationDeg, isFront(id))
+    }
+
+    /** True when the active lens faces the user (the on-screen preview is mirrored like a mirror). */
+    fun activeLensIsFront(): Boolean = lensId?.let { isFront(it) } ?: false
+    fun activeSensorOrientation(): Int = lensId?.let { sensorOrientation(it) } ?: 90
+
+    private fun sensorOrientation(id: String) = catalog.get(id, CameraCharacteristics.SENSOR_ORIENTATION) ?: 90
+    private fun isFront(id: String) = catalog.get(id, CameraCharacteristics.LENS_FACING) == CameraMetadata.LENS_FACING_FRONT
 
     fun setZoom(ratio: Float, smooth: Boolean = true) = handler.post {
         val c = caps ?: return@post

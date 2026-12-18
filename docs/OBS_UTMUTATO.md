@@ -8,7 +8,7 @@ overlay nélküli WebRTC-vevő oldal. Telepíteni semmit nem kell az OBS-be.
 
 ## 1. Az OBS-cím megkeresése
 
-A telefonon: **Csatlakozás → OBS (opcionális modul) → OBS Browser Source cím**, például:
+A telefonon: **QR (párosítás) → lent: OBS (opcionális modul) → OBS Browser Source cím**, például:
 
 ```
 http://192.168.137.23:8080/obs?k=fZlelngrgjaxfQH_DE6o-Q

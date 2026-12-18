@@ -123,6 +123,22 @@ async function run(name, args = {}, okText = null) {
 // ------------------------------------------------------------------ status rendering
 function renderAll() { renderConn(); renderStatus(); renderPresets(); updateJoystickEnabled(); if ($('sheet').classList.contains('open')) renderTab(); }
 
+/** Camera values in the top bar, formatted like the phone HUD (manual values in accent colour). */
+function renderCamValues(c) {
+  const h = c.recordHeight || 0, w = c.recordWidth || 0;
+  const res = w >= 3840 || h >= 2160 ? '4K' : h >= 1080 ? '1080p' : h >= 720 ? '720p' : (h ? h + 'p' : '–');
+  $('sRes').textContent = res + ' ' + (c.fps || '–') + 'p';
+  const man = c.exposureMode === 'manual';
+  const iso = man ? (c.manualIso || c.iso) : c.iso;
+  const ns = man ? (c.manualExposureNs || c.exposureNs) : c.exposureNs;
+  $('sIso').textContent = iso || '–'; $('sIso').classList.toggle('man', man);
+  $('sShutter').textContent = fmtShutter(ns); $('sShutter').classList.toggle('man', man);
+  const wb = c.wbMode === 'auto' || !c.wbMode ? 'AWB' : c.wbMode === 'manual' ? c.wbKelvin + 'K' : 'WB';
+  $('sWb').textContent = wb; $('sWb').classList.toggle('man', wb !== 'AWB');
+  const af = c.focusMode === 'manual' ? 'MF' : c.focusMode === 'locked' ? 'AF-L' : 'AF';
+  $('sAf').textContent = af; $('sAf').classList.toggle('man', af !== 'AF');
+}
+
 function renderStatus() {
   if (!S) return;
   const d = S.device || {};
@@ -136,6 +152,7 @@ function renderStatus() {
   $('recBtn').title = t(rec.recording ? 'rec.stop' : 'rec.start');
   $('recPill').classList.toggle('on', !!rec.recording);
   if (rec.recording) $('recTime').textContent = fmtDuration(rec.durationMs || 0);
+  renderCamValues(S.camera || {});
   // zoom
   if (!zoomDragging) setZoomUi(S.camera.zoom);
   $('btnAfLock').classList.toggle('on', S.camera.focusMode === 'locked');

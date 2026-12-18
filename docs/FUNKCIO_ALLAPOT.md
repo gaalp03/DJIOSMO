@@ -22,7 +22,7 @@ monitor/hálózati/óra oldal, OBS-vevő WebSocket, rossz OBS-kulcs → 403, tok
 |---|---|---|
 | Moduláris felépítés, OBS elhagyható | ✅ | `-Plumaia.withObs=false` build: nincs OBS kód az APK-ban, minden más fordul |
 | Rendszer működése OBS és laptop nélkül | ✅ / 🟡 | architektúra igazolt; telefonon nem futott |
-| Véletlen 6 jegyű PIN, QR-párosítás (külön vezérlő / néző kód) | ✅ | |
+| Véletlen 6 jegyű PIN, QR-párosítás (külön vezérlő / néző kód) | ✅ | a QR-t a teszt a kirajzolt képernyőképből visszaolvassa; első indításkor automatikusan feljön; cím másolása, új kódok, Wi-Fi / hotspot cím választása |
 | Munkamenet-token (csak hash tárolva), visszavonás, kódcsere | ✅ | |
 | Brute-force védelem (IP-nként 5 hiba → zárolás, globális limit) | ✅ | |
 | Egy aktív vezérlő, jóváhagyásos átadás, csak-néző jog | ✅ | |
@@ -53,6 +53,10 @@ monitor/hálózati/óra oldal, OBS-vevő WebSocket, rossz OBS-kulcs → 403, tok
 | Felvételi idő, tárhely, hátralévő percek, akku, hőmérséklet, hőállapot | 🟡 | |
 | Képernyő ébren tartása, sötét mód | 🟡 | |
 | Kamerabeállítások mentése/visszaállítása | 🟡 | automatikus, indításkor visszatölt |
+| Torzításmentes előnézet (1.1.0 javítás) | ✅ / 🟡 | Ok: a Camera2 a SurfaceTexture transzformációjába beleteszi a szenzor-forgatást, mi pedig még egyszer forgattunk → 90°-kal elforgatott, megnyúlt kép (előnézet és stream). Most ezt visszacsináljuk, ahogy a WebRTC saját kamerakódja is. A képarány-, forgatás- és FIT/FILL-matek unit-tesztelt; a telefonon még nem futott – ellenőrzés: *Beállítások → Kijelző* sor |
+| FIT / FILL előnézet, dupla koppintás | ✅ / 🟡 | a nézet pontosan a képkocka arányára méreteződik, hardveres skálázás kikapcsolva; felvételt és streamet nem érinti |
+| Kijelző-forgatás 0/90/180/270° | ✅ / 🟡 | előnézet a kijelzőhöz, stream a fizikai tájoláshoz igazodik; 180°-os fordulást is követ |
+| Új kamerafelület (felső/alsó sáv, eszköztárak, panelek) | ✅ / 🟡 | 10 kijelző-konfigurációban (S21 FE 2400×1080, kijelzőnagyítás, 130% betű, álló/fekvő) automatikus teszt: nincs kilógás, átfedés, levágott felirat; minden gomb koppintásra reagál |
 
 ## Stream
 

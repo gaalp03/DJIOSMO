@@ -24,7 +24,7 @@ figyelmeztetéseket. A vezérlőben a *Beállítások → Funkcióállapot* megm
 | Hiba | Megoldás |
 |---|---|
 | „Túl sok hibás próbálkozás” | várj a kiírt ideig (IP-nként 5 hiba után zárolás) |
-| QR beolvasása után „érvénytelen” | a kódokat lecserélték; nyisd meg újra a *Csatlakozás* panelt |
+| QR beolvasása után „érvénytelen” | a kódokat lecserélték; nyisd meg újra a párosítást (**QR** gomb a felső sávban) |
 | Safari minden alkalommal újra párosít | ne privát böngészést használj; a főképernyőre tett ikon saját tárhelyet kap – onnan párosíts |
 | „Ez az eszköz már párosítva van” | nyisd meg a `/control` oldalt, vagy *Párosítás törlése* |
 

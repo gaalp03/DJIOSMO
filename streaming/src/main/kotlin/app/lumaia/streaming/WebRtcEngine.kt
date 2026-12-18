@@ -2,6 +2,7 @@ package app.lumaia.streaming
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Matrix
 import android.graphics.SurfaceTexture
 import android.media.MediaRecorder
 import android.util.Log
@@ -10,6 +11,7 @@ import app.lumaia.core.api.RtcBackend
 import app.lumaia.core.api.RtcSession
 import app.lumaia.core.api.RtcSessionListener
 import app.lumaia.core.geometry.Eptz
+import app.lumaia.core.geometry.TextureTransform
 import app.lumaia.core.model.EptzState
 import app.lumaia.core.model.StreamSessionStats
 import app.lumaia.core.protocol.ClientIdentity
@@ -42,6 +44,7 @@ import org.webrtc.RtpTransceiver
 import org.webrtc.SdpObserver
 import org.webrtc.SessionDescription
 import org.webrtc.SurfaceTextureHelper
+import org.webrtc.TextureBufferImpl
 import org.webrtc.VideoFrame
 import org.webrtc.VideoSink
 import org.webrtc.VideoSource
@@ -50,6 +53,16 @@ import org.webrtc.audio.JavaAudioDeviceModule
 
 /** Receives sampled, downscaled frames for on-device analysis (tracking). */
 fun interface AnalysisSink { fun onAnalysisFrame(bitmap: Bitmap, rotation: Int, timestampNs: Long) }
+
+/** Sensor orientation (degrees) and facing of the active lens. */
+data class LensOrientation(val sensor: Int, val front: Boolean)
+
+/**
+ * Camera texture transform as found at runtime. [osRotated]: the framework's transform swapped the axes
+ * (it contained a 90°/270° turn). [residualSwap]: the transform actually used still swaps axes (should
+ * be false). [corrected]: the framework transform was undone.
+ */
+data class TextureDiag(val sensor: Int, val front: Boolean, val osRotated: Boolean, val residualSwap: Boolean, val corrected: Boolean)
 
 /**
  * WebRTC sender: one camera video source shared by up to [maxSessions] browser peers, each with
@@ -76,6 +89,8 @@ class WebRtcEngine(
 
     /** Called for every frame to get the clockwise rotation viewers must apply. */
     @Volatile var rotationProvider: () -> Int = { 0 }
+    /** Sensor orientation and facing of the active lens (see [upright]). */
+    @Volatile var lensProvider: () -> LensOrientation = { LensOrientation(90, false) }
     @Volatile var eptz: EptzState = EptzState()
     @Volatile var analysisSink: AnalysisSink? = null
     @Volatile var analysisIntervalMs = 100L
@@ -87,6 +102,9 @@ class WebRtcEngine(
     val stats: StateFlow<List<StreamSessionStats>> = _stats
     private val _frameFps = MutableStateFlow(0f)
     val frameFps: StateFlow<Float> = _frameFps
+    private val _texture = MutableStateFlow<TextureDiag?>(null)
+    /** What [upright] found in the camera texture transform (shown in Settings → Display for on-device checks). */
+    val texture: StateFlow<TextureDiag?> = _texture
 
     val captureWidth = 1920
     val captureHeight = 1080
@@ -132,15 +150,52 @@ class WebRtcEngine(
     private var fpsCount = 0
     private var fpsStart = 0L
 
+    /**
+     * Camera2 → SurfaceTexture: the camera framework puts the sensor orientation (and, for the front
+     * camera, a mirror) into the texture transform so a plain preview looks upright in the natural
+     * orientation. We report the rotation separately in the frame metadata, so that transform must be
+     * undone first – otherwise the image is rotated twice and the 16:9 buffer carries 9:16 content
+     * (rotated and stretched). This mirrors what WebRTC's own Camera2Session does
+     * (CameraSession.createTextureBufferWithModifiedTransformMatrix(buffer, front, -sensorOrientation)).
+     * Safety net: if undoing would *introduce* an axis swap that the original matrix did not have (a
+     * camera stack that applies no transform), the original buffer is used and the fact is reported.
+     */
+    private fun upright(raw: VideoFrame.Buffer): VideoFrame.Buffer {
+        if (raw !is TextureBufferImpl) { raw.retain(); return raw }
+        val lens = lensProvider()
+        val undo = Matrix().apply {
+            preTranslate(0.5f, 0.5f)
+            if (lens.front) preScale(-1f, 1f)
+            preRotate(-lens.sensor.toFloat())
+            preTranslate(-0.5f, -0.5f)
+        }
+        val fixed = raw.applyTransformMatrix(undo, raw.width, raw.height)
+        val rawSwapped = swapsAxes(raw.transformMatrix)
+        val fixedSwapped = swapsAxes(fixed.transformMatrix)
+        val keepRaw = !rawSwapped && fixedSwapped
+        val d = TextureDiag(lens.sensor, lens.front, rawSwapped, if (keepRaw) rawSwapped else fixedSwapped, !keepRaw)
+        if (_texture.value != d) { _texture.value = d; Log.i("LumaiaRtc", "camera texture transform: $d") }
+        return if (keepRaw) { fixed.release(); raw.retain(); raw } else fixed
+    }
+
+    private fun swapsAxes(m: Matrix): Boolean {
+        val v = FloatArray(9); m.getValues(v)
+        return TextureTransform.swapsAxes(v[Matrix.MSCALE_X], v[Matrix.MSKEW_X], v[Matrix.MSKEW_Y], v[Matrix.MSCALE_Y])
+    }
+
     private fun onCameraFrame(frame: VideoFrame) {
         val rotation = rotationProvider()
-        val buf = frame.buffer
+        val buf = upright(frame.buffer)
+        try { deliver(buf, rotation, frame.timestampNs) } finally { buf.release() }
+    }
+
+    private fun deliver(buf: VideoFrame.Buffer, rotation: Int, timestampNs: Long) {
         val e = eptz
         val out: VideoFrame.Buffer = if (e.enabled && e.zoom > 1.01f) {
             val c = Eptz.sensorCrop(e.x, e.y, e.zoom, rotation, buf.width, buf.height)
             buf.cropAndScale(c[0], c[1], c[2], c[3], buf.width, buf.height)
         } else { buf.retain(); buf }
-        val f = VideoFrame(out, rotation, frame.timestampNs)
+        val f = VideoFrame(out, rotation, timestampNs)
         observer.onFrameCaptured(f)
         f.release()
 
@@ -157,7 +212,7 @@ class WebRtcEngine(
         small.release()
         if (i420 != null) {
             val bmp = try { I420Bitmap.convert(i420) } finally { i420.release() }
-            runCatching { sink.onAnalysisFrame(bmp, rotation, frame.timestampNs) }
+            runCatching { sink.onAnalysisFrame(bmp, rotation, timestampNs) }
         }
     }
 

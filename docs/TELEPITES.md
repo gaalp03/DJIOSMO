@@ -60,7 +60,7 @@ Kliens-izoláció gyanújánál (a cím nem nyílik meg más eszközről): [HIBA
 ## 7. Távirányító párosítása
 
 **iPhone / iPad:**
-1. A telefonon koppints a **Csatlakozás** gombra → QR-kód.
+1. Első indításkor a párosító ablak magától feljön; később a felső sáv jobb szélén lévő **QR** gombbal nyitható meg.
 2. iPhone *Kamera* appal olvasd be a nagy (vezérlő) QR-kódot → Safari megnyitja és automatikusan párosít.
 3. Ajánlott: *Megosztás → Hozzáadás a főképernyőhöz* → teljes képernyős, app-szerű vezérlő.
 4. Forgasd fekvőbe. iPhone-on alul balra joystick, jobbra felvétel/zoom/fókusz, középen presetek és sebesség.
@@ -70,7 +70,7 @@ Kliens-izoláció gyanújánál (a cím nem nyílik meg más eszközről): [HIBA
 
 **Több vezérlő:** egyszerre mindig **egy** aktív vezérlő mozgat; a többiek nézők. Átadás: a másik eszközön koppints a felső kapcsolat-jelzőre (vagy *Beállítások → Eszközök → vezérlés kérése*) → az aktív vezérlő jóváhagyja („Átadom”); 15 s válasz nélkül a kérés elutasítottnak számít. Ha senki nem vezérel, az első kérő azonnal megkapja. A vészleállító (STOP) **minden** párosított eszközön működik.
 
-**Kódok cseréje:** *Csatlakozás → Új PIN*, vagy *Minden kód cseréje + összes eszköz kijelentkeztetése* (pl. ha idegen is látta a QR-kódot).
+**Kódok cseréje:** *QR → Új kódok* (a párosított eszközök bent maradnak), vagy lent *Minden kód cseréje + összes eszköz kijelentkeztetése* (pl. ha idegen is látta a QR-kódot).
 
 ## 8. Gimbal (DJI Osmo Mobile SE)
 
