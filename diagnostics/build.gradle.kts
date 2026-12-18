@@ -15,6 +15,7 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"
+        if (providers.gradleProperty("lumaia.allAbis").orNull != "true") ndk { abiFilters += listOf("arm64-v8a") }
     }
     androidResources { localeFilters += listOf("hu", "en") }
     compileOptions {

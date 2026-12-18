@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Lumaia Remote</string>
+
+    <!-- permissions -->
+    <string name="perm_title">Engedélyek szükségesek</string>
+    <string name="perm_body">A kamerához, mikrofonhoz, értesítésekhez és (a gimbalhoz) a közeli Bluetooth-eszközökhöz kell hozzáférés. Internet nem kell: minden a helyi Wi-Fi hálózaton marad.</string>
+    <string name="perm_grant">Engedélyek megadása</string>
+    <string name="perm_settings">Rendszerbeállítások megnyitása</string>
+    <string name="perm_missing">Hiányzó engedély: %1$s</string>
+
+    <!-- notification -->
+    <string name="notif_channel">Kamera szolgáltatás</string>
+    <string name="notif_title">Lumaia Remote fut</string>
+    <string name="notif_text">Kamera, stream és távvezérlés: %1$s</string>
+    <string name="notif_recording">● Felvétel folyamatban</string>
+    <string name="notif_stop">Leállítás</string>
+
+    <!-- status -->
+    <string name="status_no_network">Nincs Wi-Fi / hotspot kapcsolat</string>
+    <string name="status_clients">%1$d kliens</string>
+    <string name="status_controller">Vezérlő: %1$s</string>
+    <string name="status_no_controller">Nincs aktív vezérlő</string>
+    <string name="status_rec">REC %1$s</string>
+    <string name="status_minutes_left">%1$d perc hely</string>
+    <string name="camera_starting">Kamera indítása…</string>
+    <string name="camera_error">Kamerahiba: %1$s</string>
+    <string name="stream_unavailable">A stream nem elérhető: %1$s</string>
+
+    <!-- buttons -->
+    <string name="btn_pair">Csatlakozás</string>
+    <string name="btn_gimbal">Gimbal</string>
+    <string name="btn_settings">Beállítások</string>
+    <string name="btn_dim">Sötét mód</string>
+    <string name="btn_record">Felvétel</string>
+    <string name="btn_stop">Leállítás</string>
+    <string name="btn_photo">Fotó</string>
+    <string name="btn_lens">Objektív</string>
+    <string name="btn_close">Bezárás</string>
+    <string name="btn_quit">Kilépés (szolgáltatás leállítása)</string>
+    <string name="dim_hint">Koppints a felébresztéshez</string>
+
+    <!-- pairing -->
+    <string name="pair_title">Távirányító csatlakoztatása</string>
+    <string name="pair_step1">1. Az iPhone / iPad / laptop ugyanazon a Wi-Fi-n vagy hotspoton legyen.</string>
+    <string name="pair_step2">2. Olvasd be a QR-kódot (vezérlő jog), vagy nyisd meg a címet és írd be a PIN-t.</string>
+    <string name="pair_pin">PIN</string>
+    <string name="pair_url">Cím</string>
+    <string name="pair_qr_control">QR – vezérlő</string>
+    <string name="pair_qr_view">QR – csak nézőként</string>
+    <string name="pair_rotate_pin">Új PIN</string>
+    <string name="pair_rotate_all">Minden kód cseréje + összes eszköz kijelentkeztetése</string>
+    <string name="pair_devices">Párosított eszközök</string>
+    <string name="pair_no_devices">Még nincs párosított eszköz.</string>
+    <string name="pair_revoke">Visszavonás</string>
+    <string name="pair_connected">Csatlakozott kliensek</string>
+    <string name="pair_kick">Leválasztás</string>
+    <string name="pair_no_ip">Nincs helyi IP-cím. Csatlakozz Wi-Fi-hez vagy kapcsold be a hotspotot.</string>
+    <string name="role_controller">vezérlő</string>
+    <string name="role_viewer">néző</string>
+    <string name="role_obs">OBS</string>
+
+    <!-- OBS -->
+    <string name="obs_title">OBS (opcionális modul)</string>
+    <string name="obs_missing">Az OBS modul nincs benne ebben a buildben. Minden más funkció működik nélküle.</string>
+    <string name="obs_url">OBS Browser Source cím</string>
+    <string name="obs_rotate">Új OBS kulcs</string>
+    <string name="obs_hint">OBS: Források → + → Böngésző → URL beillesztése, 1920×1080. Részletek: docs/OBS_UTMUTATO.md</string>
+
+    <!-- gimbal -->
+    <string name="gimbal_title">Gimbal (DJI Osmo Mobile SE)</string>
+    <string name="gimbal_warning">Kísérleti, nem hivatalos Bluetooth protokoll (alkersan/om-research). Az Osmo Mobile SE-n nincs ellenőrizve. Előtte zárd be a DJI Mimo alkalmazást. A motorvezérlés csak a diagnosztikai teszt után és élesítve (ARM) működik.</string>
+    <string name="gimbal_scan">Keresés</string>
+    <string name="gimbal_scanning">Keresés…</string>
+    <string name="gimbal_connect">Csatlakozás</string>
+    <string name="gimbal_disconnect">Bontás</string>
+    <string name="gimbal_link">Kapcsolat: %1$s</string>
+    <string name="gimbal_verdict">Protokoll: %1$s</string>
+    <string name="gimbal_arm">ARM (motorok engedélyezése)</string>
+    <string name="gimbal_disarm">DISARM</string>
+    <string name="gimbal_estop">STOP</string>
+    <string name="gimbal_rearm">STOP feloldása</string>
+    <string name="gimbal_recenter">Középre</string>
+    <string name="gimbal_battery">Gimbal akku: %1$d%%</string>
+    <string name="gimbal_tuning">Hangolás (diagnosztika alapján)</string>
+    <string name="gimbal_units">Sebesség-egység: %1$.1f egység / (°/s)</string>
+    <string name="gimbal_attitude_verified">A szöghelyzet-visszajelzést ellenőriztem a diagnosztikában</string>
+    <string name="gimbal_attitude_note">Csak akkor kapcsold be, ha a diagnosztikai APK-ban a kijelzett szögek megegyeztek a valós mozgással.</string>
+    <string name="gimbal_fault">Hiba: %1$s</string>
+    <string name="gimbal_need_perm">Bluetooth engedély szükséges.</string>
+    <string name="gimbal_bt_off">A Bluetooth ki van kapcsolva.</string>
+    <string name="gimbal_none_found">Nincs találat. Kapcsold be a gimbalt, zárd be a DJI Mimo-t, és próbáld újra.</string>
+    <string name="gimbal_likely">valószínűleg Osmo</string>
+
+    <!-- settings -->
+    <string name="set_title">Beállítások</string>
+    <string name="set_language">Nyelv</string>
+    <string name="set_lang_hu">Magyar</string>
+    <string name="set_lang_en">English</string>
+    <string name="set_stream">Stream</string>
+    <string name="set_profile">Alapértelmezett profil</string>
+    <string name="set_profile_performance">PERFORMANCE 720p30</string>
+    <string name="set_profile_balanced">BALANCED 1080p30</string>
+    <string name="set_profile_quality">QUALITY 1080p60</string>
+    <string name="set_max_bitrate">Max. bitráta: %1$d Mbit/s</string>
+    <string name="set_orientation">Kép tájolása</string>
+    <string name="set_orient_auto">Automatikus</string>
+    <string name="set_orient_landscape">Fekvő</string>
+    <string name="set_orient_portrait">Álló</string>
+    <string name="set_thermal_auto">Melegedésnél automatikus stream-csökkentés</string>
+    <string name="set_network">Hálózat</string>
+    <string name="set_interfaces">Interfészek: %1$s</string>
+    <string name="set_wifi">Wi-Fi: %1$s dBm · %2$s Mbit/s · %3$s MHz</string>
+    <string name="set_features">Funkcióállapot</string>
+    <string name="set_about">Névjegy</string>
+    <string name="set_about_text">Lumaia Remote %1$s · helyi hálózat, felhő és előfizetés nélkül.</string>
+
+    <!-- warnings (keys from NetworkMonitor / thermal policy) -->
+    <string name="warn_band_24ghz">2,4 GHz-es Wi-Fi: zsúfolt helyen nagyobb késés. Ha lehet, használj 5 GHz-et.</string>
+    <string name="warn_weak_signal">Gyenge Wi-Fi jel. Vidd közelebb a routert/laptopot vagy csökkentsd a stream minőségét.</string>
+    <string name="warn_no_network">Nincs hálózat. A felvétel ettől függetlenül folytatódik.</string>
+    <string name="warn_thermal">A telefon melegszik – a stream minősége automatikusan csökkentve.</string>
+    <string name="warn_thermal_critical">Kritikus hőmérséklet – tracking szüneteltetve, stream minimumon. Hűtsd a telefont!</string>
+    <string name="warn_storage">Kevés a tárhely (%1$d perc felvétel fér el).</string>
+    <string name="warn_no_clients">Még egy kliens sem csatlakozott. Ha a cím nem nyílik meg, a hotspot kliens-izolációt használhat – lásd a hibaelhárítási útmutatót.</string>
+    <string name="warn_hotspot">A telefon hotspotja aktív: a többi eszköz ehhez csatlakozzon.</string>
+    <string name="warn_windows_hotspot">Windows mobil hotspotra csatlakozva (192.168.137.x).</string>
+</resources>

@@ -19,6 +19,9 @@ interface RemoteModule {
 
     /** Information for the phone UI (URLs etc.), keyed by module id. */
     fun describe(baseUrl: String): Map<String, String> = emptyMap()
+
+    /** Replaces the module's access secret (e.g. the OBS key). Returns false if it has none. */
+    fun rotateSecret(): Boolean = false
 }
 
 data class ModuleAuth(val name: String, val role: ClientRole, val profile: StreamProfile? = null)

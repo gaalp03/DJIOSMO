@@ -181,6 +181,22 @@ class MotionController(
         true
     }
 
+    /**
+     * Small horizon (roll) correction sent as a relative move. Only while armed, linked and idle
+     * (no joystick, move, sequence or panorama running), limited to ±30°.
+     */
+    fun nudgeRoll(deltaDeg: Float): Boolean = synchronized(lock) {
+        val d = driver ?: return false
+        if (!armed || estop || fault != null || !d.caps.horizonAdjust || d.link.value != GimbalLink.CONNECTED) return false
+        if (move != null || sequence != null || panorama != null || wasMoving) return false
+        val target = (estRoll + deltaDeg).coerceIn(-30f, 30f)
+        val delta = target - estRoll
+        if (delta == 0f) return false
+        val ok = d.sendRelative(0f, 0f, delta, 500)
+        if (ok && !usingFeedbackLocked()) estRoll = target
+        ok
+    }
+
     fun stopAutomation() = synchronized(lock) { move = null; sequence = null; panorama = null }
 
     /** Sets the estimated position, e.g. after the operator manually centred the gimbal. */

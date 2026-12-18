@@ -32,7 +32,8 @@ class RecordingDriver(caps: GimbalCaps = GimbalCaps(speed = true)) : GimbalDrive
     var stops = 0
     override fun sendSpeed(yawDps: Float, pitchDps: Float, rollDps: Float, windowMs: Int): Boolean { speeds += yawDps to pitchDps; return true }
     override fun sendAbsolute(yaw: Float, pitch: Float, roll: Float, durationMs: Int): Boolean { absolutes += Triple(yaw, pitch, durationMs); return true }
-    override fun sendRelative(yaw: Float, pitch: Float, roll: Float, durationMs: Int) = true
+    val relatives = ArrayList<Triple<Float, Float, Float>>()
+    override fun sendRelative(yaw: Float, pitch: Float, roll: Float, durationMs: Int): Boolean { relatives += Triple(yaw, pitch, roll); return true }
     override fun stop(): Boolean { stops++; return true }
 }
 
@@ -45,6 +46,26 @@ class MotionControllerTest {
         return m to d
     }
     private fun MotionController.run(ms: Long) { var t = 0L; while (t < ms) { clock.advance(50); t += 50; tick() } }
+
+    @Test fun horizonNudgeOnlyWhenArmedIdleAndWithinLimits() {
+        val (m, d) = controller(GimbalCaps(speed = true, relative = true, horizonAdjust = true))
+        assertFalse("disarmed", m.nudgeRoll(1f))
+        m.arm()
+        assertTrue(m.nudgeRoll(1f))
+        assertEquals(1f, d.relatives.last().third, 1e-4f)
+        repeat(40) { m.nudgeRoll(5f) }
+        assertTrue("roll limited to +30°", d.relatives.sumOf { it.third.toDouble() } <= 30.0001)
+        m.setJoystick(1f, 0f, 1); m.run(100)
+        assertFalse("busy while moving", m.nudgeRoll(-1f))
+        m.emergencyStop()
+        assertFalse("blocked by e-stop", m.nudgeRoll(-1f))
+    }
+
+    @Test fun horizonNudgeRefusedWithoutCapability() {
+        val (m, _) = controller(GimbalCaps(speed = true))
+        m.arm()
+        assertFalse(m.nudgeRoll(1f))
+    }
 
     @Test fun noMotionUntilArmed() {
         val (m, d) = controller()

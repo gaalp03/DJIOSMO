@@ -73,4 +73,6 @@ class ObsModule(private val store: KeyValueStore, private val random: SecureRand
     }
 
     override fun describe(baseUrl: String): Map<String, String> = mapOf("url" to url(baseUrl))
+
+    override fun rotateSecret(): Boolean { rotateKey(); return true }
 }
