@@ -1,8 +1,8 @@
 **Hardverteszt-build** – fordítani nem kell, a két APK közvetlenül letölthető a telefonra.
 
 ### Letöltés (Samsung Galaxy S21 FE)
-- 📱 [Lumaia-Remote.apk](https://github.com/gaalp03/DJIOSMO/releases/download/{{TAG}}/Lumaia-Remote.apk) – fő app: kamera, felvétel, stream, távirányítás, gimbal
-- 🔧 [Lumaia-Diagnostics.apk](https://github.com/gaalp03/DJIOSMO/releases/download/{{TAG}}/Lumaia-Diagnostics.apk) – gimbal Bluetooth diagnosztika
+- 📱 [{{REMOTE_APK}}](https://github.com/gaalp03/DJIOSMO/releases/download/{{TAG}}/{{REMOTE_APK}}) – fő app: kamera, felvétel, stream, távirányítás, gimbal
+- 🔧 [{{DIAG_APK}}](https://github.com/gaalp03/DJIOSMO/releases/download/{{TAG}}/{{DIAG_APK}}) – gimbal Bluetooth diagnosztika
 
 ### Röviden
 1. DJI Mimo kényszerített leállítása (egyszerre csak egy app csatlakozhat a gimbalhoz).
@@ -20,4 +20,4 @@ Részletes útmutató: [docs/HARDVER_TESZT.md](https://github.com/gaalp03/DJIOSM
 
 ### Technikai adatok
 - Debug-aláírású teszt buildek, arm64-v8a, Android 10+ (minSdk 29). Commit: `{{SHA}}`.
-- Minden futás új debug-kulccsal ír alá: ha egy későbbi verzió nem települ rá („ütközik”), előbb töröld a régit.
+- Az új verzió frissítésként települ a régire (nem kell törölni), ha ugyanazzal a kulccsal van aláírva. Ha mégis „ütközik / nincs telepítve” hibát kapsz, akkor más kulccsal készült: csak ilyenkor töröld a régit.

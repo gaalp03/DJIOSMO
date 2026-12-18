@@ -7,8 +7,8 @@ Az egész kb. 45–60 perc. A sorrend fontos: először **csak olvasó** Bluetoo
 
 | Fájl | Mire való | Közvetlen letöltés |
 |---|---|---|
-| `Lumaia-Diagnostics.apk` (~27 MB) | gimbal Bluetooth vizsgálat, csak olvasás → kísérleti motorteszt | [letöltés](https://github.com/gaalp03/DJIOSMO/releases/download/v1.0.0-hwtest.1/Lumaia-Diagnostics.apk) |
-| `Lumaia-Remote.apk` (~71 MB) | a fő app: kamera, felvétel, stream, távirányítás, gimbal | [letöltés](https://github.com/gaalp03/DJIOSMO/releases/download/v1.0.0-hwtest.1/Lumaia-Remote.apk) |
+| `Lumaia-Diagnostics-v1.0.0.apk` (~27 MB) | gimbal Bluetooth vizsgálat, csak olvasás → kísérleti motorteszt | [letöltés](https://github.com/gaalp03/DJIOSMO/releases/download/v1.1.0-hwtest.2/Lumaia-Diagnostics-v1.0.0.apk) |
+| `Lumaia-Remote-v1.1.0.apk` (~71 MB) | a fő app: kamera, felvétel, stream, távirányítás, gimbal | [letöltés](https://github.com/gaalp03/DJIOSMO/releases/download/v1.1.0-hwtest.2/Lumaia-Remote-v1.1.0.apk) |
 
 Release oldal: <https://github.com/gaalp03/DJIOSMO/releases/tag/v1.0.0-hwtest.1>
 
@@ -46,8 +46,10 @@ Release oldal: <https://github.com/gaalp03/DJIOSMO/releases/tag/v1.0.0-hwtest.1>
 4. Ha a **Play Protect** szól („ismeretlen alkalmazás”): *További részletek → Telepítés mindenképp*.
 5. Ugyanez a másik APK-val.
 
-> Ezek teszt (debug) buildek. Ha egy későbbi verzió telepítése „ütközik / nincs telepítve” hibával megáll,
-> töröld a régi verziót, és telepítsd újra.
+> Ezek teszt (debug) buildek. A fájlnév mindig tartalmazza a verziót (pl. `Lumaia-Remote-v1.1.0.apk`).
+> Az új verziót egyszerűen telepítsd rá a régire, nem kell törölni: a beállítások és a párosítások megmaradnak.
+> Ha mégis „ütközik / nincs telepítve” hibát kapsz, az új APK más aláíró kulccsal készült: csak ilyenkor
+> töröld a régit (ekkor a párosítás is elvész).
 
 ---
 
