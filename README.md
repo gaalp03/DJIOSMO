@@ -13,7 +13,14 @@ Felhő, előfizetés és internet nélkül működik. Az OBS-integráció opcion
 
 ## Letöltés fordítás nélkül
 
-Kész APK-k a GitHub Release-ben, közvetlenül a telefonra tölthetők:
+Kész APK-k a GitHub Release-ben, közvetlenül a telefonra tölthetők.
+A Release-t a repó saját GitHub Actions workflow-ja készíti el (fordítás a GitHub szerverén, nálad semmi):
+
+1. Nyisd meg: <https://github.com/gaalp03/DJIOSMO/actions/workflows/release-apks.yml>
+   (mobilon, ha nem látszik a gomb: böngésző menü → *Asztali nézet*).
+2. **Run workflow** → a tag maradhat `v1.0.0-hwtest.1` → **Run workflow**.
+3. Kb. 10–15 perc múlva a lenti linkek élnek. Ha a link még 404-et ad, a workflow még fut vagy nem indult el.
+
 
 - [Lumaia-Remote.apk](https://github.com/gaalp03/DJIOSMO/releases/download/v1.0.0-hwtest.1/Lumaia-Remote.apk) – fő app
 - [Lumaia-Diagnostics.apk](https://github.com/gaalp03/DJIOSMO/releases/download/v1.0.0-hwtest.1/Lumaia-Diagnostics.apk) – gimbal Bluetooth diagnosztika

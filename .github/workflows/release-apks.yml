@@ -1,0 +1,73 @@
+# Builds both debug APKs, runs the unit tests and publishes them as a GitHub Release.
+# Started by hand only: Actions → "APK release" → Run workflow.
+name: APK release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.0.0-hwtest.1)"
+        required: true
+        default: "v1.0.0-hwtest.1"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: Check tag
+        run: |
+          [[ "$TAG" =~ ^v[0-9][0-9A-Za-z._-]*$ ]] || { echo "Invalid tag: $TAG"; exit 1; }
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Android SDK packages
+        run: sdkmanager "platforms;android-36" "build-tools;35.0.0" "platform-tools"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Unit tests and APKs
+        run: >
+          ./gradlew --no-daemon --console=plain
+          :core:test :remote:test :obs:test :streaming:testDebugUnitTest
+          :app:assembleDebug :diagnostics:assembleDebug
+
+      - name: Web unit tests
+        run: node --test tools/webtest/unit.test.mjs
+
+      - name: Collect APKs
+        run: |
+          mkdir dist
+          cp app/build/outputs/apk/debug/app-debug.apk dist/Lumaia-Remote.apk
+          cp diagnostics/build/outputs/apk/debug/diagnostics-debug.apk dist/Lumaia-Diagnostics.apk
+          (cd dist && sha256sum Lumaia-Remote.apk Lumaia-Diagnostics.apk > SHA256SUMS.txt && cat SHA256SUMS.txt)
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sed -e "s|{{TAG}}|$TAG|g" -e "s|{{SHA}}|$GITHUB_SHA|g" .github/release-notes.md > notes.md
+          { echo; echo '```'; cat dist/SHA256SUMS.txt; echo '```'; } >> notes.md
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/Lumaia-Remote.apk dist/Lumaia-Diagnostics.apk dist/SHA256SUMS.txt --clobber
+            gh release edit "$TAG" --notes-file notes.md
+          else
+            gh release create "$TAG" dist/Lumaia-Remote.apk dist/Lumaia-Diagnostics.apk dist/SHA256SUMS.txt \
+              --target "$GITHUB_SHA" --title "Lumaia Remote – hardverteszt ($TAG)" --notes-file notes.md
+          fi

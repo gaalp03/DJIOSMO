@@ -12,6 +12,13 @@ Az egész kb. 45–60 perc. A sorrend fontos: először **csak olvasó** Bluetoo
 
 Release oldal: <https://github.com/gaalp03/DJIOSMO/releases/tag/v1.0.0-hwtest.1>
 
+**Ha a linkek még 404-et adnak**, a Release még nem készült el. A Release-t a repó saját GitHub Actions workflow-ja készíti el (fordítás a GitHub szerverén, nálad semmi):
+
+1. Nyisd meg: <https://github.com/gaalp03/DJIOSMO/actions/workflows/release-apks.yml>
+   (mobilon, ha nem látszik a gomb: böngésző menü → *Asztali nézet*).
+2. **Run workflow** → a tag maradhat `v1.0.0-hwtest.1` → **Run workflow**.
+3. Kb. 10–15 perc múlva a fenti linkek élnek. Ha a link még 404-et ad, a workflow még fut vagy nem indult el.
+
 ---
 
 ## 0. Előkészület (5 perc)
