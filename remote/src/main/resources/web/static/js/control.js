@@ -63,7 +63,7 @@ conn.addEventListener('state', () => {});
 conn.addEventListener('message', (e) => {
   const m = e.detail;
   switch (m.t) {
-    case 'state': S = m.state; renderStatus(); refreshTab(); break;
+    case 'state': S = m.state; renderStatus(); if (curTab && tabStructKey() !== builtKey) renderTab(); else refreshTab(); break;
     case 'telemetry': onTelemetry(m.d); break;
     case 'session': {
       const was = isController;
@@ -514,12 +514,23 @@ function openSheet(tab) {
   renderTab();
 }
 
+// The parts of the state a tab's layout is built from: when they change the tab is rebuilt, not just refreshed
+// (e.g. another lens has other resolutions – 4K appears only after switching to the main camera).
+let builtKey = '';
+function tabStructKey() {
+  if (!S || curTab !== 'camera') return '';
+  const c = S.camera, caps = c.caps || {}, sc = c.scan || {};
+  return JSON.stringify([c.lensId, c.lenses.map(l => l.id + l.kind), caps.recordSizes, caps.recordFps && caps.recordFps[c.recordWidth + 'x' + c.recordHeight],
+    caps.hevc, sc.backAvailable, sc.listedIds, sc.failed]);
+}
 function renderTab() {
-  const body = $('sheetBody'); body.innerHTML = ''; binds = [];
+  const body = $('sheetBody'); const scroll = body.scrollTop; body.innerHTML = ''; binds = [];
   if (!S) return;
+  builtKey = tabStructKey();
   $('sheetTitle').textContent = t(TABS.find(x => x[0] === curTab)[2]);
   ({ camera: tabCamera, audio: tabAudio, gimbal: tabGimbal, tracking: tabTracking, stream: tabStream, display: tabDisplay, devices: tabDevices })[curTab](body);
   refreshTab();
+  body.scrollTop = scroll;
 }
 function refreshTab() { if (!curTab || !S) return; for (const b of binds) try { b(); } catch {} }
 
@@ -565,15 +576,34 @@ function statGrid(body, items) {
 const fmtShutter = (ns) => !ns ? '–' : ns >= 1e9 ? (ns / 1e9).toFixed(1) + 's' : '1/' + Math.round(1e9 / ns);
 const recLocked = () => S.recording.recording;
 
+function lensLabel(l) { return t('cam.lensKind.' + l.kind) + (l.focalLengthMm ? ' · ' + fmtNum(l.focalLengthMm, 1) + 'mm' : ''); }
+function cameraScanCard(body) {
+  const c = S.camera, sc = c.scan || {};
+  if (sc.backAvailable !== false) return;
+  const ids = (sc.listedIds || []).map(id => { const l = c.lenses.find(x => x.id === id); return id + ' (' + (l ? t('cam.lensKind.' + l.kind) : t('cam.unreadable')) + ')'; });
+  const failed = Object.entries(sc.failed || {});
+  const btn = el('button', { class: 'btn', onclick: () => run('camera.rescan', {}, t('cam.rescanDone')) }, t('cam.rescan'));
+  body.append(el('div', { class: 'card camwarn' }, el('b', { text: t('cam.noBack') }), el('p', { class: 'note', text: t('cam.noBackHint') }),
+    el('p', { class: 'note num', text: t('cam.scanIds', { ids: ids.join(', ') || '–' }) + (failed.length ? ' · ' + t('cam.scanFailed', { list: failed.map(([k, v]) => k + ': ' + v).join('; ') }) : '') }), btn));
+  binds.push(() => { btn.disabled = !ctl(); });
+}
+
 function tabCamera(body) {
   const c = S.camera, caps = c.caps || {};
+  cameraScanCard(body);
   section(body, 'cam.lens');
-  chipsField(body, null, c.lenses.map(l => ({ v: l.id, label: t('cam.lensKind.' + l.kind) + (l.focalLengthMm ? ' · ' + l.focalLengthMm.toFixed(1) + 'mm' : '') })), () => S.camera.lensId, v => run('camera.lens', { id: v }), recLocked);
+  const labels = c.lenses.map(lensLabel);
+  // identical labels (e.g. two front cameras) get their camera id so they can be told apart
+  chipsField(body, null, c.lenses.map((l, i) => ({ v: l.id, label: labels[i] + (labels.indexOf(labels[i]) !== labels.lastIndexOf(labels[i]) ? ' #' + l.id : '') })), () => S.camera.lensId, v => run('camera.lens', { id: v }), recLocked);
   if ((caps.zoomMax || 1) > (caps.zoomMin || 1)) sliderField(body, t('cam.title') + ' zoom', { min: 0, max: 1000, get: () => Math.round(zoomToPos(S.camera.zoom) * 1000), fmt: v => posToZoom(v / 1000).toFixed(1) + '×', live: true, set: v => conn.cmd('camera.zoom', { ratio: +posToZoom(v / 1000).toFixed(3) }) });
 
   section(body, 'cam.res');
   const sizes = (caps.recordSizes || []).map(s => ({ v: s.width + 'x' + s.height, label: (s.height >= 2160 ? '4K' : s.height + 'p') + ' ' + s.width + '×' + s.height }));
   chipsField(body, null, sizes, () => S.camera.recordWidth + 'x' + S.camera.recordHeight, v => { const [w, h] = v.split('x').map(Number); run('camera.record.size', { width: w, height: h }); }, recLocked);
+  if (!(caps.recordSizes || []).some(s => s.height >= 2160)) {
+    const cur = c.lenses.find(l => l.id === c.lensId);
+    note(body, t(cur && cur.facing === 'front' ? 'cam.no4kFront' : 'cam.no4kLens'));
+  }
   const fpsOpts = (caps.recordFps && caps.recordFps[S.camera.recordWidth + 'x' + S.camera.recordHeight]) || caps.fpsOptions || [30];
   chipsField(body, t('cam.fps'), fpsOpts.map(f => ({ v: f, label: f + ' fps' })), () => S.camera.fps, v => run('camera.fps', { fps: v }), recLocked);
   segField(body, t('cam.codec'), [{ v: 'h264', label: 'H.264' }].concat(caps.hevc ? [{ v: 'hevc', label: 'HEVC' }] : []), () => S.camera.codec, v => run('camera.record.codec', { codec: v }), recLocked);

@@ -225,11 +225,64 @@ fun GimbalPanel(system: LumaiaSystem, st: SystemState) {
 // ------------------------------------------------------------------ settings
 
 @Composable
+private fun lensName(kind: String) = when (kind) {
+    "multi" -> stringResource(R.string.lens_back_main)
+    "wide" -> stringResource(R.string.lens_back_wide)
+    "ultrawide" -> stringResource(R.string.lens_back_ultrawide)
+    "tele" -> stringResource(R.string.lens_back_tele)
+    "front" -> stringResource(R.string.lens_front)
+    else -> kind
+}
+
+/** Camera, resolution and frame rate for local recording, right on the phone (the same commands the browser uses). */
+@Composable
+private fun RecordSection(system: LumaiaSystem, st: SystemState) {
+    val c = st.camera
+    val caps = c.caps
+    val rec = st.recording.recording
+    Section(stringResource(R.string.set_record)) {
+        if (!c.scan.backAvailable) {
+            Note(stringResource(R.string.set_no_back), Lumaia.Warn)
+            val unreadable = stringResource(R.string.lens_unreadable)
+            val ids = c.scan.listedIds.map { id -> c.lenses.firstOrNull { it.id == id }?.let { "$id (${lensName(it.kind)})" } ?: "$id ($unreadable)" }
+            Note(stringResource(R.string.set_scan_ids, ids.joinToString(", ").ifEmpty { "–" }))
+            if (c.scan.failed.isNotEmpty()) Note(stringResource(R.string.set_scan_failed, c.scan.failed.entries.joinToString("; ") { "${it.key}: ${it.value}" }), Lumaia.Bad)
+            GhostButton(stringResource(R.string.set_rescan), { system.runLocal("camera.rescan") })
+        }
+        if (c.lenses.size > 1) {
+            Text(stringResource(R.string.set_record_lens), color = Lumaia.Muted, fontSize = 12.sp)
+            val labels = c.lenses.map { l -> lensName(l.kind) + (l.focalLengthMm?.let { " · ${fmt1(it)} mm" } ?: "") }
+            Chips(c.lenses.mapIndexed { i, l -> l.id to (labels[i] + if (labels.count { it == labels[i] } > 1) " #${l.id}" else "") },
+                c.lensId, { system.runLocal("camera.lens", args("id" to it)) }, enabled = !rec)
+        }
+        val sizes = caps?.recordSizes.orEmpty()
+        if (sizes.isNotEmpty()) {
+            Text(stringResource(R.string.set_record_size), color = Lumaia.Muted, fontSize = 12.sp)
+            Chips(sizes.map { "${it.width}x${it.height}" to (if (it.height >= 2160) "4K" else "${it.height}p") }, "${c.recordWidth}x${c.recordHeight}", { v ->
+                val (w, h) = v.split('x').map { it.toInt() }
+                system.runLocal("camera.record.size", args("width" to w, "height" to h))
+            }, enabled = !rec)
+            if (sizes.none { it.height >= 2160 }) {
+                val front = c.lenses.firstOrNull { it.id == c.lensId }?.facing == "front"
+                Note(stringResource(if (front) R.string.set_no4k_front else R.string.set_no4k_lens), Lumaia.Warn)
+            }
+            val fps = caps?.recordFps?.get("${c.recordWidth}x${c.recordHeight}") ?: caps?.fpsOptions.orEmpty()
+            if (fps.size > 1) {
+                Text(stringResource(R.string.set_record_fps), color = Lumaia.Muted, fontSize = 12.sp)
+                Chips(fps.map { "$it" to "$it fps" }, "${c.fps}", { system.runLocal("camera.fps", args("fps" to it.toInt())) }, enabled = !rec)
+            }
+        }
+        Note(stringResource(if (rec) R.string.set_record_locked else R.string.set_record_saved))
+    }
+}
+
+@Composable
 fun SettingsPanel(system: LumaiaSystem, st: SystemState, onQuit: () -> Unit, onLanguage: (String?) -> Unit, header: @Composable () -> Unit = {}) {
     var maxMbps by remember { mutableStateOf(system.userMaxKbps / 1000f) }
     var thermal by remember { mutableStateOf(system.thermalAuto) }
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         header()
+        RecordSection(system, st)
         Section(stringResource(R.string.set_language)) {
             Chips(listOf("hu" to stringResource(R.string.set_lang_hu), "en" to stringResource(R.string.set_lang_en)), null, { onLanguage(it) })
         }

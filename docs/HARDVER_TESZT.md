@@ -121,6 +121,11 @@ Rángatás, zaj vagy magától induló mozgás esetén: **STOP**, szükség eset
 6. **Wi-Fi-kiesés:** felvétel közben kapcsold ki a hotspotot 10 másodpercre, majd vissza. A felvételnek folytatódnia kell
    (a fájl: *Galéria* / `Movies/LumaiaRemote`).
 7. **iPad nézőként:** **QR** → *Csak néző* → beolvasás. A néző nem tud vezérelni.
+7b. **4K (1.1.6):** a telefonon *Beállítások → Felvétel*: a *Kamera* sorban legyen **Fő** (hátsó), a *Felbontás* sorban **4K**.
+   Válaszd a 4K-t, vegyél fel 10 másodpercet, és a Galériában nézd meg a videó adatait (3840×2160).
+   Ha a panel tetején „Nem található hátsó kamera” áll: zárd be a Samsung Kamerát, nyomd meg a *Kamerák újrakeresése* gombot,
+   ha kell, indítsd újra a telefont. Ha így sem jön elő, **küldj képernyőképet erről a részről** (kameraazonosítók és hibaüzenet).
+   Nézd meg azt is, hogy a Samsung Kamera appban működik-e a hátsó kamera.
 8. **35 m-es teszt:** a [HALOZATI_TESZT.md](HALOZATI_TESZT.md) szerint (`/tools/network` oldal az iPhone-on).
 
 ## 6. D. teszt – gimbal a fő appban (csak ha a B. teszt jó volt)
@@ -174,6 +179,7 @@ A telefon a gimbalon, a gimbal **állványon vagy stabilan letéve**, kb. vízsz
 - képernyőképet a Lumaia Remote *Beállítások → Kijelző* soráról (képkocka / forgatás / OS);
 - pár sort arról, mi működött és mi nem a C., D., E. és F. tesztben (késés, kép, felvétel, Wi-Fi-kiesés, 35 m, követés, lencsék, akku);
 - az F. tesztből a *Kalibrálás és közép* kártya képernyőképét (szorzók, irányok, késés, ellenőrzés hibája).
+- ha nincs 4K: a *Beállítások → Felvétel* rész képernyőképét (kameraazonosítók, hibaüzenet), és hogy a Samsung Kamera appban működik-e a hátsó kamera.
 
 Ezek alapján frissítem a [hardver-kompatibilitási jelentést](HARDVER_KOMPATIBILITAS.md) és a [funkció-állapot listát](FUNKCIO_ALLAPOT.md).
 Amíg ez nem történt meg, **egyik hardverfunkció sincs igazoltnak jelölve.**

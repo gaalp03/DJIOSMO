@@ -18,12 +18,12 @@ A Release-t a repó saját GitHub Actions workflow-ja készíti el (fordítás a
 
 1. Nyisd meg: <https://github.com/gaalp03/DJIOSMO/actions/workflows/release-apks.yml>
    (mobilon, ha nem látszik a gomb: böngésző menü → *Asztali nézet*).
-2. **Run workflow** → a tag maradhat `v1.1.5-hwtest.7` → **Run workflow**.
+2. **Run workflow** → a tag maradhat `v1.1.6-hwtest.8` → **Run workflow**.
 3. Kb. 10–15 perc múlva a lenti linkek élnek. Ha a link még 404-et ad, a workflow még fut vagy nem indult el.
 
 
-- [Lumaia-Remote-v1.1.5.apk](https://github.com/gaalp03/DJIOSMO/releases/download/v1.1.5-hwtest.7/Lumaia-Remote-v1.1.5.apk) – fő app
-- [Lumaia-Diagnostics-v1.0.1.apk](https://github.com/gaalp03/DJIOSMO/releases/download/v1.1.5-hwtest.7/Lumaia-Diagnostics-v1.0.1.apk) – gimbal Bluetooth diagnosztika
+- [Lumaia-Remote-v1.1.6.apk](https://github.com/gaalp03/DJIOSMO/releases/download/v1.1.6-hwtest.8/Lumaia-Remote-v1.1.6.apk) – fő app
+- [Lumaia-Diagnostics-v1.0.1.apk](https://github.com/gaalp03/DJIOSMO/releases/download/v1.1.6-hwtest.8/Lumaia-Diagnostics-v1.0.1.apk) – gimbal Bluetooth diagnosztika
 
 Hardverteszt lépésről lépésre: [docs/HARDVER_TESZT.md](docs/HARDVER_TESZT.md)
 

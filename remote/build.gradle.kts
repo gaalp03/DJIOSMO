@@ -29,5 +29,6 @@ tasks.register<JavaExec>("devServer") {
     classpath = sourceSets["test"].runtimeClasspath
     mainClass.set("app.lumaia.server.DevServerKt")
     args = listOfNotNull(project.findProperty("devPort")?.toString() ?: "8099", if (project.hasProperty("demo")) "--demo" else null,
-        if (project.findProperty("demo")?.toString() == "calibrating") "--demo-calibrating" else null)
+        if (project.findProperty("demo")?.toString() == "calibrating") "--demo-calibrating" else null,
+        if (project.findProperty("demo")?.toString() == "noback") "--demo-noback" else null)
 }

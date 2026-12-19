@@ -249,6 +249,9 @@ body.clean #lensPills, body.clean #trkBadge { opacity: 0; pointer-events: none; 
 
 /* gimbal: measured position + automatic calibration */
 .card.calib { display: flex; flex-direction: column; gap: 8px; }
+.card.camwarn { display: flex; flex-direction: column; gap: 6px; border-color: var(--warn); margin-bottom: 10px; }
+.card.camwarn b { color: var(--warn); font-size: 14px; }
+.card.camwarn .btn { align-self: flex-start; }
 .calib-pos { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--text); }
 .calib-pos.warn { color: var(--warn); }
 .calib-status { font-weight: 600; font-size: 14px; }

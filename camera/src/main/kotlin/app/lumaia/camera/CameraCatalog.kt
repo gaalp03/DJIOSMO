@@ -9,8 +9,10 @@ import android.media.MediaCodecList
 import android.media.MediaFormat
 import android.media.MediaRecorder
 import android.os.Build
+import android.util.Log
 import android.util.Range
 import android.util.Size
+import app.lumaia.core.camera.LensPolicy
 import app.lumaia.core.camera.LensStops
 import app.lumaia.core.model.LensCapabilities
 import app.lumaia.core.model.LensInfo
@@ -25,8 +27,24 @@ class CameraCatalog(context: Context) {
 
     fun characteristics(id: String): CameraCharacteristics = cache.getOrPut(id) { manager.getCameraCharacteristics(id) }
 
-    fun lenses(): List<LensInfo> = manager.cameraIdList.mapNotNull { id -> runCatching { lensInfo(id) }.getOrNull() }
-        .sortedWith(compareBy({ facingOrder(it.facing) }, { it.id }))
+    /** Result of one camera scan: the usable lenses plus what Android listed and why any id was left out. */
+    data class Scan(val lenses: List<LensInfo>, val listedIds: List<String>, val failed: Map<String, String>)
+
+    /**
+     * Reads every camera Android lists. Nothing is hidden: an id whose characteristics cannot be read is
+     * reported in [Scan.failed] with the reason instead of silently dropped. Only listed ids are used.
+     */
+    fun scan(): Scan {
+        val failed = LinkedHashMap<String, String>()
+        val listed = runCatching { manager.cameraIdList.toList() }.getOrElse { failed["list"] = LensPolicy.reason(it); emptyList() }
+        val lenses = listed.mapNotNull { id ->
+            runCatching { lensInfo(id) }.onFailure { cache.remove(id); failed[id] = LensPolicy.reason(it); Log.w(TAG, "camera $id unreadable", it) }.getOrNull()
+        }.sortedWith(compareBy({ facingOrder(it.facing) }, { it.id }))
+        Log.i(TAG, "camera scan: listed=$listed usable=${lenses.map { "${it.id}:${it.facing}" }} failed=$failed")
+        return Scan(lenses, listed, failed)
+    }
+
+    fun lenses(): List<LensInfo> = scan().lenses
 
     private fun facingOrder(f: String) = when (f) { "back" -> 0; "front" -> 1; else -> 2 }
 
@@ -35,8 +53,8 @@ class CameraCatalog(context: Context) {
         val facing = when (c[CameraCharacteristics.LENS_FACING]) {
             CameraMetadata.LENS_FACING_FRONT -> "front"; CameraMetadata.LENS_FACING_BACK -> "back"; else -> "external"
         }
-        val fov = horizontalFov(c)
-        val caps = c[CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES]?.toSet() ?: emptySet()
+        val fov = runCatching { horizontalFov(c) }.getOrNull()
+        val caps = runCatching { c[CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES]?.toSet() }.getOrNull() ?: emptySet()
         val logical = CameraMetadata.REQUEST_AVAILABLE_CAPABILITIES_LOGICAL_MULTI_CAMERA in caps
         val kind = when {
             facing == "front" -> "front"
@@ -47,9 +65,9 @@ class CameraCatalog(context: Context) {
         }
         return LensInfo(
             id = id, facing = facing, kind = kind,
-            focalLengthMm = c[CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS]?.firstOrNull(),
+            focalLengthMm = runCatching { c[CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS]?.firstOrNull() }.getOrNull(),
             horizontalFovDeg = fov, logicalMultiCamera = logical,
-            hardwareLevel = when (c[CameraCharacteristics.INFO_SUPPORTED_HARDWARE_LEVEL]) {
+            hardwareLevel = when (runCatching { c[CameraCharacteristics.INFO_SUPPORTED_HARDWARE_LEVEL] }.getOrNull()) {
                 CameraMetadata.INFO_SUPPORTED_HARDWARE_LEVEL_LEGACY -> "legacy"
                 CameraMetadata.INFO_SUPPORTED_HARDWARE_LEVEL_LIMITED -> "limited"
                 CameraMetadata.INFO_SUPPORTED_HARDWARE_LEVEL_FULL -> "full"
@@ -154,6 +172,7 @@ class CameraCatalog(context: Context) {
     fun <T> get(id: String, key: Key<T>): T? = characteristics(id)[key]
 
     companion object {
+        private const val TAG = "CameraCatalog"
         val STANDARD_FPS = listOf(24, 25, 30, 60)
 
         fun fpsSupported(ranges: List<Range<Int>>, fps: Int) = ranges.any { it.upper == fps && it.lower <= fps }

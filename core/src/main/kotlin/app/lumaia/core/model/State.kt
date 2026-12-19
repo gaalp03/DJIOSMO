@@ -123,6 +123,22 @@ data class CameraState(
     val torch: Boolean = false,
     /** Digital pan/tilt/zoom applied to the live stream only (not the recording). */
     val eptz: EptzState = EptzState(),
+    /** What the last camera scan found (shown when a lens is missing, e.g. no back camera). */
+    val scan: CameraScanDto = CameraScanDto(),
+)
+
+@Serializable
+data class CameraScanDto(
+    /** Camera ids Android listed (CameraManager.cameraIdList). */
+    val listedIds: List<String> = emptyList(),
+    /** id -> why it could not be read (it is left out of [CameraState.lenses]). */
+    val failed: Map<String, String> = emptyMap(),
+    /** False when no back-facing camera is usable: 4K and the main lenses are then not available. */
+    val backAvailable: Boolean = true,
+    val scans: Int = 0,
+    val lastScanEpochMs: Long = 0,
+    /** The open lens is a stand-in because the usual (back) one was missing at start. */
+    val fallback: Boolean = false,
 )
 
 @Serializable

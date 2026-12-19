@@ -10,6 +10,7 @@ import android.graphics.SurfaceTexture
 import android.hardware.camera2.CameraCaptureSession
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraDevice
+import android.hardware.camera2.CameraManager
 import android.hardware.camera2.CameraMetadata
 import android.hardware.camera2.CaptureRequest
 import android.hardware.camera2.CaptureResult
@@ -29,7 +30,9 @@ import android.util.Log
 import android.util.Range
 import android.util.Size
 import android.view.Surface
+import app.lumaia.core.camera.LensPolicy
 import app.lumaia.core.geometry.CoordinateMapping
+import app.lumaia.core.model.CameraScanDto
 import app.lumaia.core.model.CameraState
 import app.lumaia.core.model.LensCapabilities
 import java.text.SimpleDateFormat
@@ -54,6 +57,8 @@ class CameraEngine(private val context: Context, val catalog: CameraCatalog, val
     private val thread = HandlerThread("lumaia-camera").apply { start() }
     private val handler = Handler(thread.looper)
     private val executor = Executor { handler.post(it) }
+    /** Separate handler on the same thread: closeLocked() clears [handler]'s queue, not the scheduled rescans. */
+    private val scanHandler = Handler(thread.looper)
 
     private val _state = MutableStateFlow(CameraState())
     val state: StateFlow<CameraState> = _state
@@ -80,6 +85,23 @@ class CameraEngine(private val context: Context, val catalog: CameraCatalog, val
     private var zoomRate = 0f
     private var zoomTicking = false
 
+    /** The open lens stands in for a missing back camera; a later rescan may switch back (see [LensPolicy]). */
+    private var fallback = false
+    private var availabilityRegistered = false
+    /** The lens the user picked last time (remembered setting); used when choosing among back lenses. */
+    @Volatile var preferredLensId: String? = null
+
+    private val soonRescan = Runnable { rescanLocked() }
+    private val availability = object : CameraManager.AvailabilityCallback() {
+        override fun onCameraAvailable(cameraId: String) {
+            // A camera became available. Only matters while a lens is missing (no back camera / nothing open).
+            val s = _state.value
+            if (s.lenses.none { it.id == cameraId } && (!s.scan.backAvailable || s.lensId == null)) {
+                scanHandler.removeCallbacks(soonRescan); scanHandler.postDelayed(soonRescan, 400L)
+            }
+        }
+    }
+
     /** Physical device orientation (0/90/180/270) from the app's orientation listener. */
     @Volatile var deviceOrientation = 270
     /** null = automatic; "landscape" / "portrait" lock the stream orientation family (see [CameraRotation.locked]). */
@@ -99,17 +121,65 @@ class CameraEngine(private val context: Context, val catalog: CameraCatalog, val
     }
 
     fun initialize() = handler.post {
-        val lenses = catalog.lenses()
-        val first = lenses.firstOrNull { it.facing == "back" } ?: lenses.firstOrNull()
-        _state.value = _state.value.copy(lenses = lenses)
-        if (first != null) selectLensLocked(first.id) else _state.value = _state.value.copy(error = "no_camera")
+        if (!availabilityRegistered) {
+            availabilityRegistered = runCatching { catalog.manager.registerAvailabilityCallback(availability, scanHandler) }.isSuccess
+        }
+        val scan = catalog.scan()
+        val first = LensPolicy.initial(scan.lenses, preferredLensId)
+        fallback = first != null && first.facing != "back"
+        publishScan(scan)
+        if (first != null) selectLensLocked(first.id) else update { it.copy(error = "no_camera") }
+        if (first == null || fallback) scheduleRescans()
     }
 
-    fun selectLens(id: String) = handler.post { if (!recordingActive) selectLensLocked(id) }
+    /** Lens picked by the user (or the remembered setting): never replaced automatically afterwards. */
+    fun selectLens(id: String) = handler.post {
+        if (recordingActive) return@post
+        fallback = false
+        update { it.copy(scan = it.scan.copy(fallback = false)) }
+        selectLensLocked(id)
+    }
+
+    /** Asks Android for the camera list again (e.g. the back camera was missing). */
+    fun rescan() = handler.post { rescanLocked() }
 
     fun close() = handler.post { wantOpen = false; closeLocked() }
 
-    fun release() { close(); handler.post { recorder.release(); thread.quitSafely() } }
+    fun release() {
+        close()
+        handler.post {
+            scanHandler.removeCallbacksAndMessages(null)
+            if (availabilityRegistered) runCatching { catalog.manager.unregisterAvailabilityCallback(availability) }
+            availabilityRegistered = false
+            recorder.release(); thread.quitSafely()
+        }
+    }
+
+    private fun publishScan(scan: CameraCatalog.Scan) = update {
+        it.copy(lenses = scan.lenses, scan = CameraScanDto(
+            listedIds = scan.listedIds, failed = scan.failed, backAvailable = scan.lenses.any { l -> l.facing == "back" },
+            scans = it.scan.scans + 1, lastScanEpochMs = System.currentTimeMillis(), fallback = fallback,
+        ))
+    }
+
+    private fun rescanLocked() {
+        val scan = catalog.scan()
+        publishScan(scan)
+        if (recordingActive) return
+        val target = LensPolicy.afterRescan(scan.lenses, lensId, fallback, preferredLensId) ?: return
+        fallback = scan.lenses.first { it.id == target }.facing != "back"
+        Log.i(TAG, "rescan: switching to camera $target (fallback=$fallback)")
+        update { it.copy(scan = it.scan.copy(fallback = fallback)) }
+        selectLensLocked(target)
+    }
+
+    /** A missing back camera sometimes appears a little later (camera service still starting, another app releasing it). */
+    private fun scheduleRescans() {
+        for (d in RESCAN_DELAYS_MS) scanHandler.postDelayed({
+            val s = _state.value
+            if (!s.scan.backAvailable || s.lensId == null) rescanLocked()
+        }, d)
+    }
 
     /** Clockwise rotation a viewer must apply to camera frames (also the JPEG/MP4 orientation). */
     fun frameRotation(): Int {
@@ -348,6 +418,7 @@ class CameraEngine(private val context: Context, val catalog: CameraCatalog, val
         onError?.invoke(reason)
         if (wantOpen && retryCount < 20) {
             retryCount++
+            if (retryCount == 3) scanHandler.post { rescanLocked() }  // the lens may have gone away: re-read the list
             handler.postDelayed({ if (wantOpen && device == null) lensId?.let { openLocked(it) } }, 1500L)
         }
     }
@@ -582,6 +653,7 @@ class CameraEngine(private val context: Context, val catalog: CameraCatalog, val
 
     companion object {
         private const val TAG = "LumaiaCamera"
+        private val RESCAN_DELAYS_MS = longArrayOf(2_000, 5_000, 15_000, 30_000, 60_000)
 
         /** Approximate white-balance gains for a light source of [kelvin] (black-body RGB, Tanner Helland fit). EXPERIMENTAL. */
         fun kelvinGains(kelvin: Int): RggbChannelVector {

@@ -47,6 +47,17 @@ A vezérlő *Stream* fülén látod: felbontás, FPS, bitráta, RTT, csomagveszt
 - A felvétel a telefonon készül (`Filmek/LumaiaRemote`), a hálózattól **független**: Wi-Fi-kiesés alatt is folytatódik.
 - „Kevés a tárhely” → a becsült hátralévő percek alapján; töröld/mentsd ki a régi felvételeket.
 - 4K60 nem minden objektívvel támogatott; a felület csak az eszköz által ténylegesen kínált értékeket mutatja.
+- **Nincs 4K a felbontások között.** Nézd meg, melyik kamera az aktív (böngészőben Kamera fül → Objektív, vagy a telefonon
+  Beállítások → Felvétel). Az előlapi kamera legfeljebb 1080p-t tud, 4K a hátsó **Fő** kamerával van. Ha a listában csak
+  előlapi kamera(k) van(nak), az app kiírja: „Nem található hátsó kamera”, és azt is, hogy az Android mely kamerákat adta
+  és melyiket nem tudta kiolvasni. Teendő:
+  1. Zárd be a Samsung Kamera appot és minden más kamerás appot, majd nyomd meg a **Kamerák újrakeresése** gombot.
+  2. Ha így sem jön elő, indítsd újra a telefont.
+  3. Ha a Samsung Kamera appban sem működik a hátsó kamera, akkor hardver- vagy rendszerhiba van, az app ezen nem tud segíteni.
+  4. Ha a Samsung Kamera appban működik, de a Lumaia továbbra sem látja, küldj képernyőképet a figyelmeztető kártyáról
+     (a kameraazonosítókkal és a hibaüzenettel).
+- A felbontás választása megmarad: elég egyszer beállítani (böngészőből vagy a telefonon), utána a telefon piros gombja is
+  ezzel vesz fel.
 - Felvétel közben objektív, felbontás, FPS, kodek és bitráta nem váltható (szándékosan zárolva).
 - Ha a felvétel hibával áll le, a `RecordingState.lastError` mezőt a vezérlő kiírja; a félbemaradt fájl törlődik, ha nem került bele képkocka.
 

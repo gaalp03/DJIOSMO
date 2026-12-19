@@ -200,6 +200,7 @@ class LumaiaSystem(private val ctx: Context) : RemoteBackend {
         if (granted(Manifest.permission.RECORD_AUDIO)) {
             audio.start(prefs.getString("audio.source") ?: "camcorder", prefs.getString("audio.input")?.toIntOrNull())
         }
+        camera.preferredLensId = prefs.getString("camera.lens")
         camera.initialize()
         scope.launch { restoreCameraSettings() }
         // Device orientation with 30° hysteresis so the image does not flip back and forth near 45°.
@@ -446,6 +447,11 @@ class LumaiaSystem(private val ctx: Context) : RemoteBackend {
         val hw = "hw_test_pending"
         return listOf(
             FeatureStatus("camera.controls", "implemented", hw),
+            camera.state.value.scan.let { sc ->
+                if (sc.backAvailable) FeatureStatus("camera.back", "implemented", "back camera found (ids: ${sc.listedIds.joinToString(",")})")
+                else FeatureStatus("camera.back", "unavailable", "Android lists no usable back camera (ids: ${sc.listedIds.joinToString(",").ifEmpty { "-" }}" +
+                    (if (sc.failed.isEmpty()) "" else "; unreadable: " + sc.failed.entries.joinToString { "${it.key} ${it.value}" }) + ") – 4K needs the back camera")
+            },
             FeatureStatus("record.local", "implemented", hw),
             FeatureStatus("record.hdr", "not_implemented", "HDR profiles are only reported"),
             FeatureStatus("stream.webrtc", if (webrtc != null) "implemented" else "unavailable", streamError ?: hw),
@@ -502,6 +508,7 @@ class LumaiaSystem(private val ctx: Context) : RemoteBackend {
         "camera.lens" -> { val id = a.str("id") ?: return bad()
             if (camera.isRecording()) CommandResult.fail(Errors.RECORDING_ACTIVE)
             else if (camera.state.value.lenses.none { it.id == id }) bad() else { camera.selectLens(id); savePref("camera.lens", id); ok } }
+        "camera.rescan" -> { camera.rescan(); ok }
         "camera.zoom" -> { a.float("ratio")?.let { camera.setZoom(it) } ?: a.float("rate")?.let { camera.setZoomRate(it.coerceIn(-1f, 1f)) } ?: return bad(); ok }
         "camera.focus.tap" -> { val (x, y) = point(a) ?: return bad(); if (caps()?.tapToFocus != true) unsupported() else { camera.tapFocus(x, y); ok } }
         "camera.focus.mode" -> { val m = a.str("mode") ?: return bad(); if (m !in setOf("auto", "locked", "manual")) bad() else if (m == "manual" && caps()?.manualFocus != true) unsupported() else { camera.setFocusMode(m); ok } }

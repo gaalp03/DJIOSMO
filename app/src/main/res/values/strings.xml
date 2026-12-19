@@ -212,4 +212,23 @@
     <string name="net_hotspot">Hotspot</string>
     <string name="net_usb">USB</string>
     <string name="net_other">Egyéb</string>
+    <string name="set_record">Felvétel</string>
+    <string name="set_record_lens">Kamera</string>
+    <string name="set_record_size">Felbontás</string>
+    <string name="set_record_fps">Képkocka/s</string>
+    <string name="set_record_saved">Megjegyzi, és a következő indításkor is ezzel vesz fel. Felvétel: a piros gombbal, a fájl a Filmek/LumaiaRemote mappába kerül.</string>
+    <string name="set_record_locked">Felvétel közben nem állítható.</string>
+    <string name="set_no4k_front">Az előlapi kamera legfeljebb 1080p-t tud. 4K-hoz válaszd a hátsó (Fő) kamerát.</string>
+    <string name="set_no4k_lens">Ez az objektív nem kínál 4K felvételt. 4K-hoz válaszd a Fő kamerát.</string>
+    <string name="set_no_back">Nem található hátsó kamera, ezért nincs 4K. Zárd be a többi kamerás appot (pl. Samsung Kamera), és nyomd meg az Újrakeresést. Ha így sem jön elő, indítsd újra a telefont. Ha a Samsung Kamera appban sem működik a hátsó kamera, akkor hardver- vagy rendszerhiba van.</string>
+    <string name="set_scan_ids">Az Android által listázott kamerák: %1$s</string>
+    <string name="set_scan_failed">Nem olvasható: %1$s</string>
+    <string name="set_rescan">Kamerák újrakeresése</string>
+    <string name="lens_back_main">Fő</string>
+    <string name="lens_back_wide">Széles</string>
+    <string name="lens_back_ultrawide">Ultraszéles</string>
+    <string name="lens_back_tele">Tele</string>
+    <string name="lens_front">Előlapi</string>
+    <string name="lens_unreadable">nem olvasható</string>
+    <string name="warn_no_back_camera">Nincs hátsó kamera, csak az előlapi (max. 1080p). Beállítások → Felvétel</string>
 </resources>

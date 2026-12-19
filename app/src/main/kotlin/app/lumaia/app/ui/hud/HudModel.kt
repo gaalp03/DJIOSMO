@@ -123,7 +123,7 @@ object Fmt {
             lensCount = c.lenses.size,
             gimbalLink = st.gimbal.link, gimbalArmed = st.gimbal.armed, gimbalEstop = st.gimbal.estop,
             grid = grid, scaleMode = scaleMode, frameW = frameW, frameH = frameH,
-            warnings = st.network.warnings, gimbalFault = st.gimbal.fault, streamError = st.stream.error,
+            warnings = (if (!c.scan.backAvailable) listOf("no_back_camera") else emptyList()) + st.network.warnings, gimbalFault = st.gimbal.fault, streamError = st.stream.error,
             panel = panel,
         )
     }

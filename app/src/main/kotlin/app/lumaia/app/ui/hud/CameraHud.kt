@@ -327,6 +327,7 @@ private fun Warnings(s: HudState, modifier: Modifier) {
             "thermal_critical" -> stringResource(R.string.warn_thermal_critical)
             "storage" -> stringResource(R.string.warn_storage, s.minutesLeft ?: 0)
             "no_clients" -> stringResource(R.string.warn_no_clients)
+            "no_back_camera" -> stringResource(R.string.warn_no_back_camera)
             else -> null
         }
     } + listOfNotNull(s.gimbalFault?.let { stringResource(R.string.gimbal_fault, it) }, s.streamError?.let { stringResource(R.string.stream_unavailable, it) })

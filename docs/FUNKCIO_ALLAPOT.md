@@ -16,8 +16,16 @@ OM SE-n soha senki nem ellenőrzött, a pozíciót pedig csak becsülte az app. 
 mért, zárt szabályozással mennek, a tengelyek irányát és sebességét pedig automatikus kalibrálás méri. Szimulációban
 tesztelve; valódi gimbalon még **nem** – lásd a HARDVER_TESZT „F” lépését.
 
+**1.1.6 (nincs 4K / csak előlapi kamera):** az S21 FE-n a böngésző Kamera fülén csak két „Előlapi · 3,8 mm” objektív
+látszott, hátsó egy sem, ezért nem volt 4K (az előlapi kamera legfeljebb 1080p-t tud). Az app eddig szó nélkül kihagyta
+azt a kamerát, amelynek az adatait nem tudta kiolvasni. 1.1.6-tól ezt kiírja (melyik kamerát listázta az Android, melyik
+nem olvasható és miért), indulás után 2–60 s-ig, és ha az Android jelzi, hogy egy kamera elérhetővé vált, újra keres. Ha
+megjön a hátsó kamera, átvált rá (kivéve, ha te választottad az előlapit). Van „Kamerák újrakeresése” gomb, és felbontás- és
+kameraválasztó a telefon saját Beállítások paneljén is. **Hogy a hátsó kamera miért hiányzott, az még nem ismert.** A
+következő képernyőkép a figyelmeztető kártyáról megmondja. Telefonon még nem futott.
+
 Ami ténylegesen lefutott ebben a környezetben: mindkét APK debug buildje; Android Lint (0 hiba);
-JVM unit tesztek (1.1.5: core 87, remote 11, obs 3, app 13, gimbal 4, streaming 2 – mind zöld); webes unit tesztek (7/7);
+JVM unit tesztek (1.1.6: core 93, remote 11, obs 3, app 13, gimbal 4, streaming 2 – mind zöld); webes unit tesztek (7/7);
 Playwright smoke teszt a valódi szerverrel (párosítás PIN-nel, iPhone 13 fekvő és iPad Pro nézet, minden beállításfül,
 monitor/hálózati/óra oldal, OBS-vevő WebSocket, rossz OBS-kulcs → 403, token nélkül → 401), OBS nélküli build.
 **Valódi hardveren eddig** (Galaxy S21 FE, Android 15, Osmo Mobile SE): a Lumaia Remote 1.0.0 elindult, az előnézet
@@ -44,7 +52,9 @@ A fő app gimbal-vezérlése, a Safari-vezérlés, az OBS és a stream valódi h
 | Funkció | Állapot | Megjegyzés |
 |---|---|---|
 | Képességek dinamikus lekérdezése, nem támogatott opciók letiltása | 🟡 | |
-| Objektívválasztás (hátsó/elülső/fizikai) | 🟡 | felvétel közben zárolva |
+| Objektívválasztás (hátsó/elülső/fizikai) | 🟡 | felvétel közben zárolva; a hátsó kamera az alapértelmezett |
+| Hiányzó kamera felismerése, újrakeresés (1.1.6) | ✅ / 🟡 | ha az Android nem ad hátsó kamerát: figyelmeztetés a telefonon és a böngészőben (listázott azonosítók, olvashatatlan kamerák okkal), automatikus újrakeresés 2–60 s-ig és a kamera elérhetővé válásakor, kézi „Kamerák újrakeresése”; ha megjön, átvált a hátsóra, a te választásodat nem írja felül. A döntési logika unit tesztelt, a böngészős kártya Playwrighttal ellenőrzött; telefonon még nem futott. **A hiány oka az S21 FE-n még ismeretlen** |
+| Felbontás- és kameraválasztó a telefonon (Beállítások → Felvétel) (1.1.6) | 🟡 | ugyanazok a parancsok, mint a böngészőben; a választás megmarad. A 4K csak a hátsó fő kamerával jelenik meg, ha a kamera kínálja |
 | Optikai/digitális zoom, sima zoom, joystickos zoom | 🟡 | `CONTROL_ZOOM_RATIO` vagy crop |
 | Lencseválasztó a böngészőben (pl. 0.5× / 1× / 3× + Elöl) | 🟡 | 1.1.4; a gombok a telefon valós kamera-adataiból jönnek (fizikai lencsék látószöge, ill. 1 alatti zoomtartomány = ultraszéles). Ami nincs, nem jelenik meg. S21 FE-n még nem ellenőrizve |
 | Koppintásos fókusz, kézi fókusz, AF-zár | 🟡 | |

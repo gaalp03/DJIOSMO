@@ -203,4 +203,23 @@
     <string name="net_hotspot">Hotspot</string>
     <string name="net_usb">USB</string>
     <string name="net_other">Other</string>
+    <string name="set_record">Recording</string>
+    <string name="set_record_lens">Camera</string>
+    <string name="set_record_size">Resolution</string>
+    <string name="set_record_fps">Frame rate</string>
+    <string name="set_record_saved">Remembered for the next start as well. Record with the red button; files go to Movies/LumaiaRemote.</string>
+    <string name="set_record_locked">Cannot be changed while recording.</string>
+    <string name="set_no4k_front">The front camera records up to 1080p. Choose the back (Main) camera for 4K.</string>
+    <string name="set_no4k_lens">This lens does not offer 4K recording. Choose the Main camera for 4K.</string>
+    <string name="set_no_back">No back camera found, so 4K is not available. Close other camera apps (e.g. Samsung Camera) and press Rescan. If it still does not appear, restart the phone. If the back camera does not work in Samsung Camera either, it is a hardware or system fault.</string>
+    <string name="set_scan_ids">Cameras listed by Android: %1$s</string>
+    <string name="set_scan_failed">Unreadable: %1$s</string>
+    <string name="set_rescan">Rescan cameras</string>
+    <string name="lens_back_main">Main</string>
+    <string name="lens_back_wide">Wide</string>
+    <string name="lens_back_ultrawide">Ultra wide</string>
+    <string name="lens_back_tele">Tele</string>
+    <string name="lens_front">Front</string>
+    <string name="lens_unreadable">unreadable</string>
+    <string name="warn_no_back_camera">No back camera, only the front one (max. 1080p). Settings → Recording</string>
 </resources>
